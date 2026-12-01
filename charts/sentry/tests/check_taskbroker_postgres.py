@@ -12,6 +12,8 @@ BROKERS = ["default", "ingest", "long"]
 def render(store, brokers, extra_args: tuple[str, ...] = ()):
     values = {
         "user": {"create": False},
+        "global": {"postgresql": {"auth": {"postgresPassword": "test-postgres-password"}}},
+        "kafka": {"kraft": {"clusterId": "MkU3OEVBNTcwNTJENDM2Qk"}},
         "sentry": {"taskBroker": {"store": store, "brokers": brokers}},
     }
     rendered = subprocess.run(
@@ -118,9 +120,13 @@ docs = render({"postgres": postgres}, [broker(name) for name in BROKERS])
 assert migrate_jobs(docs) == {}
 
 # Upgrade migrations precede normal broker resources regardless of the global hook phase.
-for pre_upgrade in ("false", "true"):
+for settings in (
+    "asHook=false,hooks.preUpgrade=false",
+    "asHook=false,hooks.preUpgrade=true",
+    "asHook=false,hooks.taskbrokerMigrate.enabled=null",
+):
     docs = render({"adapter": "postgres", "postgres": postgres}, [broker("default")],
-                  ("--is-upgrade", "--set", f"asHook=false,hooks.preUpgrade={pre_upgrade}"))
+                  ("--is-upgrade", "--set", settings))
     migration_hooks = [d for d in docs if d["metadata"].get("labels", {}).get("role") == "taskbroker-migrate"]
     assert {d["kind"] for d in migration_hooks} == {"ConfigMap", "Job"}
     for resource in migration_hooks:
@@ -132,6 +138,7 @@ for pre_upgrade in ("false", "true"):
 for settings in (
     "sentry.taskBroker.hooks.skipMigrateJob=true",
     "sentry.taskBroker.hooks.skipMigrateJob=true,hooks.taskbrokerMigrate.enabled=true",
+    "sentry.taskBroker.hooks.skipMigrateJob=true,hooks.taskbrokerMigrate.enabled=null",
     "hooks.taskbrokerMigrate.enabled=false",
     "sentry.taskBroker.hooks.skipMigrateJob=false,hooks.taskbrokerMigrate.enabled=false",
     "hooks.enabled=false",
