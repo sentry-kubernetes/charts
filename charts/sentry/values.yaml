@@ -474,6 +474,9 @@ sentry:
         # Documentation only: taskbroker hardcodes 64 read + 64 write connections per replica.
         maxConnections: 64
         minConnections: 64
+    hooks:
+      # Deprecated: use hooks.taskbrokerMigrate.enabled=false instead. When true, still skips the migrate Job.
+      skipMigrateJob: false
     # brokers[].store.adapter -- Optional per-broker sqlite | postgres; empty inherits store.adapter.
     # brokers[].store.postgres -- Optional per-broker postgres settings (e.g. database); merged over store.postgres, except credential keys (user, password, existingSecret*, ddl*), which are inherited only when the broker sets none of them. Each distinct host/port/database gets its own migrate Job.
     # brokers[].persistence.enabled -- Optional per-broker PVC flag; omit to inherit taskBroker.persistence.enabled.
@@ -2099,7 +2102,9 @@ hooks:
     volumes: []
     volumeMounts: []
   taskbrokerMigrate:
-    # Rendered only when a broker uses the postgres adapter.
+    # Rendered only when a broker uses the postgres adapter and hooks.enabled is true.
+    # Runs post-install and pre-upgrade, independently of hooks.preUpgrade.
+    # The deprecated sentry.taskBroker.hooks.skipMigrateJob=true also disables it.
     enabled: true
     podLabels: {}
     podAnnotations: {}

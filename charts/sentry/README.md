@@ -192,7 +192,7 @@ Note: this table is incomplete, so have a look at the values.yaml in case you mi
 | hooks.snubaInit.resources.requests.cpu | string | `"700m"` |  |
 | hooks.snubaInit.resources.requests.memory | string | `"1Gi"` |  |
 | hooks.snubaMigrate.enabled | bool | `true` |  |
-| hooks.taskbrokerMigrate.enabled | bool | `true` | Run the taskbroker migrate Job when a broker uses the postgres adapter. Like the other hooks it also needs `hooks.enabled`; its phase follows `hooks.preUpgrade`. |
+| hooks.taskbrokerMigrate.enabled | bool | `true` | Run the taskbroker migrate Job when a broker uses the postgres adapter and `hooks.enabled` is true. Runs post-install and pre-upgrade, independently of `hooks.preUpgrade`. The deprecated `sentry.taskBroker.hooks.skipMigrateJob: true` also disables it. |
 | hooks.taskbrokerMigrate.resources.limits.cpu | string | `"2000m"` |  |
 | hooks.taskbrokerMigrate.resources.limits.memory | string | `"1Gi"` |  |
 | hooks.taskbrokerMigrate.resources.requests.cpu | string | `"700m"` |  |
@@ -733,6 +733,7 @@ Note: this table is incomplete, so have a look at the values.yaml in case you mi
 | sentry.taskBroker.containerSecurityContext | object | `{}` | |
 | sentry.taskBroker.enabled | bool | `true` | |
 | sentry.taskBroker.env | list | `[]` | |
+| sentry.taskBroker.hooks.skipMigrateJob | bool | `false` | Deprecated: use `hooks.taskbrokerMigrate.enabled: false`. When true, still skips the migrate Job. |
 | sentry.taskBroker.nodeSelector | object | `{}` | |
 | sentry.taskBroker.persistence.accessMode | string | `"ReadWriteOnce"` | |
 | sentry.taskBroker.persistence.enabled | bool | `true` | Independent of `store.adapter`. Postgres with a PVC is unused disk, not an error. Turning this off on an existing StatefulSet cannot remove `volumeClaimTemplates`. |
@@ -1662,7 +1663,20 @@ sentry:
 
 ### Migrations
 
-Brokers run with `run_migrations: false`; the `taskbroker-migrate` hook Job creates and updates the schema. It renders when a broker uses the postgres adapter and, like the other hooks, needs `hooks.enabled` and its own `hooks.taskbrokerMigrate.enabled`. Its phase follows `hooks.preUpgrade`: with `asHook: false` the brokers roll out before a post-upgrade Job, so set `hooks.preUpgrade: true` if a new TaskBroker version needs the new schema to start. If you skip the Job, run `taskbroker --run migrations` against the primary yourself, e.g. with `TASKBROKER_STORE__PG__HOST` and `TASKBROKER_STORE__PG__PORT` overriding the brokers' `config.yml`.
+Brokers run with `run_migrations: false`; the `taskbroker-migrate` hook Job creates
+and updates the schema. It renders when a broker uses the postgres adapter and
+both `hooks.enabled` and `hooks.taskbrokerMigrate.enabled` are true.
+
+The Job runs post-install and pre-upgrade, independently of `hooks.preUpgrade`.
+On upgrade, migrations finish before the broker StatefulSets are updated,
+including when `asHook: false` and Helm uses `--wait`.
+
+Set `hooks.taskbrokerMigrate.enabled: false` to skip the Job. The deprecated
+`sentry.taskBroker.hooks.skipMigrateJob: true` is still honored, even when
+`hooks.taskbrokerMigrate.enabled` is true. If you skip the Job, run
+`taskbroker --run migrations` against the primary yourself, e.g. with
+`TASKBROKER_STORE__PG__HOST` and `TASKBROKER_STORE__PG__PORT` overriding the
+brokers' `config.yml`.
 
 ### Through a connection pooler
 
@@ -1735,4 +1749,3 @@ externalPostgresql:
 - [AWS + Terraform](docs/usage-aws-terraform.md)
 - [DigitalOcean](docs/usage-digitalocean.md)
 - [External Services](docs/external-services.md)
-
