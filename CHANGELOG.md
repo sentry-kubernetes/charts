@@ -4,6 +4,18 @@ The changelog below refers to the main `sentry` chart only.
 
 ## Upgrading to Chart 36.2.0
 
+- New values `sentry.taskBroker.store.postgres.migrationHost`, `migrationPort` and
+  `migrationQueryParams` give the migrate Job its own connection, for example to
+  the primary while the brokers use a transaction-mode pooler. See
+  [Taskbroker store](charts/sentry/README.md#taskbroker-store).
+- Set `hooks.taskbrokerMigrate.enabled: false` to skip TaskBroker migrations.
+  `sentry.taskBroker.hooks.skipMigrateJob: true` remains supported as a deprecated
+  alias. Migrations still run pre-upgrade, independently of `hooks.preUpgrade`,
+  so they finish before brokers are updated with `asHook: false` and `--wait`.
+- `hooks.enabled: false` no longer fails the render for postgres TaskBrokers.
+  If you disable migrations, run `taskbroker --run migrations` against the
+  PostgreSQL primary yourself.
+
 - Each postgres taskbroker can use its own database through `brokers[].store.postgres` (see [Taskbroker store](charts/sentry/README.md#taskbroker-store)). The migrate hook now renders one Job and ConfigMap per distinct database, named `<fullname>-taskbroker-migrate-<broker>` instead of `<fullname>-taskbroker-migrate`. With `hooks.removeOnSuccess: false`, the old `<fullname>-taskbroker-migrate` Job and ConfigMap stay in the namespace after the upgrade. They are harmless; delete them by hand if you want:
 
   ```bash

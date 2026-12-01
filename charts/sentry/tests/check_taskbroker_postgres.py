@@ -9,13 +9,15 @@ chart = Path(__file__).resolve().parents[1]
 BROKERS = ["default", "ingest", "long"]
 
 
-def render(store, brokers):
+def render(store, brokers, extra_args: tuple[str, ...] = ()):
     values = {
         "user": {"create": False},
+        "global": {"postgresql": {"auth": {"postgresPassword": "test-postgres-password"}}},
+        "kafka": {"kraft": {"clusterId": "MkU3OEVBNTcwNTJENDM2Qk"}},
         "sentry": {"taskBroker": {"store": store, "brokers": brokers}},
     }
     rendered = subprocess.run(
-        ["helm", "template", "test", str(chart), "-f", "-"],
+        ["helm", "template", "test", str(chart), "-f", "-", *extra_args],
         input=json.dumps(values), text=True, capture_output=True, check=True,
     )
     return [d for d in yaml.safe_load_all(rendered.stdout) if d]
@@ -116,3 +118,36 @@ assert all(len(n) <= 63 for n in names), names
 # SQLite-only brokers render no migrate Job.
 docs = render({"postgres": postgres}, [broker(name) for name in BROKERS])
 assert migrate_jobs(docs) == {}
+
+# Upgrade migrations precede normal broker resources regardless of the global hook phase.
+for settings in (
+    "asHook=false,hooks.preUpgrade=false",
+    "asHook=false,hooks.preUpgrade=true",
+    "asHook=false,hooks.taskbrokerMigrate.enabled=null",
+):
+    docs = render({"adapter": "postgres", "postgres": postgres}, [broker("default")],
+                  ("--is-upgrade", "--set", settings))
+    migration_hooks = [d for d in docs if d["metadata"].get("labels", {}).get("role") == "taskbroker-migrate"]
+    assert {d["kind"] for d in migration_hooks} == {"ConfigMap", "Job"}
+    for resource in migration_hooks:
+        assert resource["metadata"]["annotations"]["helm.sh/hook"] == "post-install,pre-upgrade"
+    statefulset = next(d for d in docs if d["kind"] == "StatefulSet" and d["metadata"]["name"] == "test-sentry-taskbroker-default")
+    assert "helm.sh/hook" not in statefulset["metadata"].get("annotations", {})
+
+# Either opt-out suppresses both migration resources; legacy true wins over enabled true.
+for settings in (
+    "sentry.taskBroker.hooks.skipMigrateJob=true",
+    "sentry.taskBroker.hooks.skipMigrateJob=true,hooks.taskbrokerMigrate.enabled=true",
+    "sentry.taskBroker.hooks.skipMigrateJob=true,hooks.taskbrokerMigrate.enabled=null",
+    "hooks.taskbrokerMigrate.enabled=false",
+    "sentry.taskBroker.hooks.skipMigrateJob=false,hooks.taskbrokerMigrate.enabled=false",
+    "hooks.enabled=false",
+):
+    docs = render({"adapter": "postgres", "postgres": postgres}, [broker("default")],
+                  ("--is-upgrade", "--set", settings))
+    assert not [d for d in docs if d["metadata"].get("labels", {}).get("role") == "taskbroker-migrate"], settings
+
+# Legacy false leaves migrations enabled.
+docs = render({"adapter": "postgres", "postgres": postgres}, [broker("default")],
+              ("--set", "sentry.taskBroker.hooks.skipMigrateJob=false"))
+assert migrate_jobs(docs) == {"test-sentry-taskbroker-migrate-default": "taskbroker"}

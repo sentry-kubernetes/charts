@@ -1,4 +1,7 @@
-{{- if and .Values.sentry.taskBroker.enabled .Values.hooks.enabled (ne (include "sentry.taskbroker.skipMigrateJob" .) "true") }}
+{{- $taskbrokerHooks := default dict .Values.sentry.taskBroker.hooks }}
+{{- $migrateHooks := default dict .Values.hooks.taskbrokerMigrate }}
+{{- $migrateEnabled := or (not (hasKey $migrateHooks "enabled")) $migrateHooks.enabled }}
+{{- if and .Values.sentry.taskBroker.enabled .Values.hooks.enabled $migrateEnabled (not $taskbrokerHooks.skipMigrateJob) }}
 {{- if eq (include "sentry.taskbroker.anyPostgres" .) "true" }}
 {{- $root := . }}
 {{- range $name := include "sentry.taskbroker.postgres.migrateBrokers" . | fromYamlArray }}
@@ -8,7 +11,7 @@
 {{- $migrateBroker = $broker }}
 {{- end }}
 {{- end }}
-{{- $ctx := dict "broker" $migrateBroker "root" $root }}
+{{- $ctx := dict "broker" $migrateBroker "root" $root "migrate" true }}
 {{- $migrateName := include "sentry.taskbroker.migrateName" $ctx }}
 {{- with $root }}
 apiVersion: v1
