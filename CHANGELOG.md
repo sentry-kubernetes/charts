@@ -10,6 +10,19 @@ The changelog below refers to the main `sentry` chart only.
   kubectl -n <namespace> delete job,configmap <fullname>-taskbroker-migrate
   ```
 
+- If `redis.enabled` is true (the default), the bundled Redis image changes from `bitnamilegacy/redis:7.0.11-debian-11-r12` to the official `redis:7.0.11` image (same Redis version). The `bitnami/redis` subchart is kept; its start scripts already `exec redis-server` directly, with no Bitnami entrypoint involved, so no command/arg changes were needed. `runAsUser`/`fsGroup` stay at `1001` (the subchart's existing default, originally Bitnami's uid) rather than switching to the official image's own uid 999 -- Redis doesn't care which uid it runs as, and staying put means an upgrade from the bitnamilegacy image needs no ownership fix at all. A plain upgrade rolls the replicas, then the master, same as any other image bump.
+
+  If you have your own override of `redis.image`, keep the previous image explicitly:
+
+  ```yaml
+  redis:
+    image:
+      repository: bitnamilegacy/redis
+      tag: 7.0.11-debian-11-r12
+  ```
+
+  Not tested with `redis.tls.enabled: true` or `redis.auth.sentinel: true` -- if you use either, verify in a non-production environment first.
+
 ## Upgrading to Chart 36.1.0
 
 Chart `36.1.0` targets [Sentry 26.11.0](https://github.com/getsentry/self-hosted/releases/tag/26.11.0). No self-hosted hard stop lies between 26.10.1 and 26.11.0.

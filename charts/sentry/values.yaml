@@ -3243,7 +3243,8 @@ externalKafka:
 redis:
   enabled: true
   image:
-    repository: bitnamilegacy/redis
+    repository: redis
+    tag: 7.0.11
   metrics:
     image:
       repository: bitnamilegacy/redis-exporter
