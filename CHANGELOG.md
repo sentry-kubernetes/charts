@@ -10,29 +10,15 @@ The changelog below refers to the main `sentry` chart only.
   kubectl -n <namespace> delete job,configmap <fullname>-taskbroker-migrate
   ```
 
-- If `redis.enabled` is true (the default), the bundled Redis image changes from `bitnamilegacy/redis:7.0.11-debian-11-r12` to the official `redis:7.0.11` image (same Redis version). The `bitnami/redis` subchart is kept; its start scripts already `exec redis-server` directly, with no Bitnami entrypoint involved, so no command/arg changes were needed.
+- If `redis.enabled` is true (the default), the bundled Redis image changes from `bitnamilegacy/redis:7.0.11-debian-11-r12` to the official `redis:7.0.11` image (same Redis version). The `bitnami/redis` subchart is kept; its start scripts already `exec redis-server` directly, with no Bitnami entrypoint involved, so no command/arg changes were needed. `runAsUser`/`fsGroup` stay at `1001` (the subchart's existing default, originally Bitnami's uid) rather than switching to the official image's own uid 999 -- Redis doesn't care which uid it runs as, and staying put means an upgrade from the bitnamilegacy image needs no ownership fix at all. A plain upgrade rolls the replicas, then the master, same as any other image bump.
 
-  The official image's `redis` user is uid/gid 999, not Bitnami's 1001. `redis.volumePermissions` is now enabled by default, adding an init container that chowns the data directory to `runAsUser:fsGroup` (999:999) before the main container starts. This is a no-op on a fresh install and fixes ownership of pre-existing data on an upgrade -- required because `fsGroup` alone isn't applied on every storage driver (e.g. `hostPath`/`local-path`). No values changes are needed to pick this up; a plain upgrade rolls the replicas, then the master, same as any other image bump.
-
-  If you have your own override of `redis.image`, `redis.master.containerSecurityContext.runAsUser` or `redis.master.podSecurityContext.fsGroup`, merge it with the new defaults or keep the previous image explicitly:
+  If you have your own override of `redis.image`, keep the previous image explicitly:
 
   ```yaml
   redis:
     image:
       repository: bitnamilegacy/redis
       tag: 7.0.11-debian-11-r12
-    volumePermissions:
-      enabled: false
-    master:
-      containerSecurityContext:
-        runAsUser: 1001
-      podSecurityContext:
-        fsGroup: 1001
-    replica:
-      containerSecurityContext:
-        runAsUser: 1001
-      podSecurityContext:
-        fsGroup: 1001
   ```
 
   Not tested with `redis.tls.enabled: true` or `redis.auth.sentinel: true` -- if you use either, verify in a non-production environment first.

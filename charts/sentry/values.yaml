@@ -3245,11 +3245,6 @@ redis:
   image:
     repository: redis
     tag: 7.0.11
-  volumePermissions:
-    enabled: true
-    image:
-      repository: redis
-      tag: 7.0.11
   metrics:
     image:
       repository: bitnamilegacy/redis-exporter
@@ -3257,10 +3252,6 @@ redis:
     replicaCount: 1
     nodeSelector: {}
     tolerations: []
-    containerSecurityContext:
-      runAsUser: 999
-    podSecurityContext:
-      fsGroup: 999
   auth:
     enabled: false
     sentinel: false
@@ -3275,10 +3266,6 @@ redis:
       enabled: true
     nodeSelector: {}
     tolerations: []
-    containerSecurityContext:
-      runAsUser: 999
-    podSecurityContext:
-      fsGroup: 999
   ## Use this to enable an extra service account
   # serviceAccount:
   #   create: false

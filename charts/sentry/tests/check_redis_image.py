@@ -21,18 +21,15 @@ docs = render()
 
 for suffix in ("-redis-master", "-redis-replicas"):
     spec = find(docs, "StatefulSet", suffix)["spec"]["template"]["spec"]
-    containers = {c["name"]: c for c in spec["initContainers"] + spec["containers"]}
-    redis, perms = containers["redis"], containers["volume-permissions"]
+    containers = {c["name"]: c for c in spec.get("initContainers", []) + spec["containers"]}
+    redis = containers["redis"]
     assert redis["image"].endswith("docker.io/redis:7.0.11"), redis["image"]
-    assert perms["image"] == redis["image"], (suffix, perms["image"])
-    # Pre-existing data from the bitnamilegacy image (uid 1001) must become readable/
-    # writable by the official image's uid (999) on upgrade; a no-op on a fresh install.
-    assert spec["securityContext"]["fsGroup"] == 999, (suffix, spec["securityContext"])
-    assert redis["securityContext"]["runAsUser"] == 999, (suffix, redis["securityContext"])
-    assert perms["securityContext"]["runAsUser"] == 0, (suffix, perms["securityContext"])
-    assert "chown -R 999:999 /data" in perms["command"][-1], (suffix, perms["command"])
-    mounts = {m["name"]: m["mountPath"] for m in perms["volumeMounts"]}
-    assert mounts["redis-data"] == "/data", (suffix, mounts)
+    # uid/gid stay at 1001 (Bitnami's old value, also the subchart's own default): Redis
+    # doesn't care which uid it runs as, and staying put means no ownership fix is needed
+    # for data written by the old bitnamilegacy image.
+    assert spec["securityContext"]["fsGroup"] == 1001, (suffix, spec["securityContext"])
+    assert redis["securityContext"]["runAsUser"] == 1001, (suffix, redis["securityContext"])
+    assert "volume-permissions" not in containers, (suffix, list(containers))
 
 docs_metrics = render("--set", "redis.metrics.enabled=true")
 spec = find(docs_metrics, "StatefulSet", "-redis-master")["spec"]["template"]["spec"]
