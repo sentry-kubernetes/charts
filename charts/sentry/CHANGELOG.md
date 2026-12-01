@@ -1,5 +1,18 @@
 # Changelog
 
+## [37.0.0](https://github.com/sentry-kubernetes/charts/compare/sentry-v36.2.0...sentry-v37.0.0) (2026-12-01)
+
+
+### ⚠ BREAKING CHANGES
+
+* **sentry:** sentry.taskBroker.hooks.skipMigrateJob is removed with no alias; use hooks.taskbrokerMigrate.enabled=false. See CHANGELOG.md "Upgrading to Chart 37.0.0".
+* **sentry:** replace bitnamilegacy/redis with official redis ([#2336](https://github.com/sentry-kubernetes/charts/issues/2336))
+
+### Features
+
+* **sentry:** replace bitnamilegacy/redis with official redis ([#2336](https://github.com/sentry-kubernetes/charts/issues/2336)) ([ab2b058](https://github.com/sentry-kubernetes/charts/commit/ab2b05817be560bd05307d25752798f8550fdd33))
+* **sentry:** split taskbroker-migrate connection from taskbroker, align hook with the others ([#2332](https://github.com/sentry-kubernetes/charts/issues/2332)) ([9518ca7](https://github.com/sentry-kubernetes/charts/commit/9518ca70a67977f168cdc4e189d1c960c7206e5e))
+
 ## [36.2.0](https://github.com/sentry-kubernetes/charts/compare/sentry-v36.1.0...sentry-v36.2.0) (2026-11-23)
 
 
