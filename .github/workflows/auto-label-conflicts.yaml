@@ -11,7 +11,7 @@ jobs:
   auto-label:
     runs-on: ubuntu-latest
     steps:
-      - uses: prince-chrismc/label-merge-conflicts-action@v3
+      - uses: prince-chrismc/label-merge-conflicts-action@v4.0.0
         with:
           conflict_label_name: "conflicts"
           github_token: ${{ secrets.PERSONAL_TOKEN }}
