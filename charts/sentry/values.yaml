@@ -2485,7 +2485,7 @@ route:
 # For other configuration options see: https://github.com/CloudPirates-io/helm-charts/tree/main/charts/nginx
 nginx:
   enabled: false
-  existingServerConfigConfigmap: '{{ template "sentry.fullname" . }}'
+  existingServerConfigConfigmap: '{{ include "sentry.nginxConfigName" . }}'
   extraLocationSnippet: false
   # extraLocationSnippet: |
   #  location /admin {

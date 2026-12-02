@@ -1636,3 +1636,18 @@ Gateway API v1 is GA since Kubernetes 1.29.
 {{- print "gateway.networking.k8s.io/v1beta1" -}}
 {{- end -}}
 {{- end -}}
+
+{{/*
+Name of the ConfigMap holding the in-cluster nginx server config.
+The nginx subchart evaluates nginx.existingServerConfigConfigmap with tpl in
+its own context, so this must not depend on .Chart.Name. Mirrors
+sentry.fullname instead: releases whose name already contains "sentry" get no
+extra infix, which keeps existing ConfigMap names stable on upgrade.
+*/}}
+{{- define "sentry.nginxConfigName" -}}
+{{- $base := .Release.Name -}}
+{{- if not (contains "sentry" $base) -}}
+{{- $base = printf "%s-sentry" $base -}}
+{{- end -}}
+{{- printf "%s-nginx" $base | trunc 63 | trimSuffix "-" -}}
+{{- end -}}

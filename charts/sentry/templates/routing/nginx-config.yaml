@@ -1,8 +1,23 @@
 {{- if .Values.nginx.enabled }}
+{{- /*
+The nginx subchart learns the mounted ConfigMap name only from
+nginx.existingServerConfigConfigmap, which it resolves with tpl in its own
+context. The chart default therefore has to render to the same name on both
+sides, so name it with the shared helper. Any other reference is an explicit
+opt-out: keep the legacy <fullname>-nginx name, because the chart must not
+rename a ConfigMap the user pointed at, nor take ownership of one it may not
+have created (for example an external ConfigMap).
+*/ -}}
+{{- $defaultRef := regexReplaceAll "\\s+" "{{ include \"sentry.nginxConfigName\" . }}" "" }}
+{{- $ref := regexReplaceAll "\\s+" (toString .Values.nginx.existingServerConfigConfigmap) "" }}
+{{- $configMapName := include "sentry.nginxConfigName" . }}
+{{- if ne $ref $defaultRef }}
+{{- $configMapName = printf "%s-nginx" (include "sentry.fullname" .) }}
+{{- end }}
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: {{ template "sentry.fullname" . }}-nginx
+  name: {{ $configMapName }}
   labels:
     {{- include "sentry.component.labels" (dict "component" "nginx" "ctx" .) | nindent 4 }}
 data:

@@ -423,7 +423,7 @@ Note: this table is incomplete, so have a look at the values.yaml in case you mi
 | nginx.customReadinessProbe.tcpSocket.port | string | `"http"` |  |
 | nginx.customReadinessProbe.timeoutSeconds | int | `3` |  |
 | nginx.enabled | bool | `false` |  |
-| nginx.existingServerConfigConfigmap | string | `"{{ template \"sentry.fullname\" . }}"` |  |
+| nginx.existingServerConfigConfigmap | string | `"{{ include \"sentry.nginxConfigName\" . }}"` |  |
 | nginx.extraLocationSnippet | bool | `false` |  |
 | pagerduty | object | `{}` |  |
 | pgbouncer.affinity | object | `{}` |  |
