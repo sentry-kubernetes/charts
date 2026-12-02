@@ -1,5 +1,12 @@
 # Changelog
 
+## [37.0.1](https://github.com/sentry-kubernetes/charts/compare/sentry-v37.0.0...sentry-v37.0.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* **nginx:** match server config ConfigMap name in parent and subchart ([#2338](https://github.com/sentry-kubernetes/charts/issues/2338)) ([4d2535e](https://github.com/sentry-kubernetes/charts/commit/4d2535eecce9adc19bb078e24c15084bfee67793))
+
 ## [37.0.0](https://github.com/sentry-kubernetes/charts/compare/sentry-v36.2.0...sentry-v37.0.0) (2026-12-01)
 
 
