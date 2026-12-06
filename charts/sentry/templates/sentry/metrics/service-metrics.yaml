@@ -13,8 +13,8 @@ metadata:
     heritage: "{{ .Release.Service }}"
     role: metrics
     {{- include "sentry.component.labels" (dict "component" "metrics" "ctx" .) | nindent 4 }}
-    {{- if .Values.metrics.service.additionalLabels }}
-{{ toYaml .Values.metrics.service.additionalLabels | indent 4 }}
+    {{- with .Values.metrics.service.labels | default .Values.metrics.service.additionalLabels }}
+{{ toYaml . | indent 4 }}
     {{- end }}
 spec:
   type: {{ .Values.metrics.service.type }}
