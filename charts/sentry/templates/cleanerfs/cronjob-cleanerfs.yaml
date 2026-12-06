@@ -83,6 +83,10 @@ spec:
             {{- if .Values.global.volumeMounts }}
 {{ toYaml .Values.global.volumeMounts | indent 12 }}
             {{- end }}
+{{- if .Values.cleanerfs.containerSecurityContext }}
+            securityContext:
+{{ toYaml .Values.cleanerfs.containerSecurityContext | indent 14 }}
+{{- end }}
 {{- if .Values.cleanerfs.sidecars }}
 {{ toYaml .Values.cleanerfs.sidecars | indent 10 }}
 {{- end }}
