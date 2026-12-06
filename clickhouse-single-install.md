@@ -133,9 +133,24 @@ See [CHANGELOG](CHANGELOG.md) for upgrade instructions and version history.
 
 ## PostgreSQL
 
-By default, PostgreSQL is installed as part of the chart. To use an external PostgreSQL server set `postgresql.enabled` to `false` and then set `postgresql.postgresHost` and `postgresql.postgresqlPassword`. The other options (`postgresql.postgresqlDatabase`, `postgresql.postgresqlUsername` and `postgresql.postgresqlPort`) may also want changing from their default values.
+By default, PostgreSQL is installed as part of the chart. To use an external PostgreSQL server set `postgresql.enabled` to `false` and configure the `externalPostgresql` block:
 
-To avoid issues when upgrade this chart, provide `postgresql.postgresqlPassword` for subsequent upgrades. This is due to an issue in the PostgreSQL chart where password will be overwritten with randomly generated passwords otherwise. See https://github.com/helm/charts/tree/master/stable/postgresql#upgrade for more detail.
+```yaml
+postgresql:
+  enabled: false
+
+externalPostgresql:
+  host: postgres.example.com
+  port: 5432
+  username: sentry
+  password: <password>
+  database: sentry
+  sslMode: require
+```
+
+`externalPostgresql.port` (default `5432`), `externalPostgresql.database` (default `sentry`) and `externalPostgresql.connMaxAge` (default `0`) may also need changing. Instead of `externalPostgresql.password` you can reference an existing Secret with `externalPostgresql.existingSecret` and `externalPostgresql.existingSecretKeys.password`.
+
+`externalPostgresql.sslMode` is passed to libpq as `sslmode` and only applies to the external server. Omit it when the server does not support TLS.
 
 ## Persistence
 

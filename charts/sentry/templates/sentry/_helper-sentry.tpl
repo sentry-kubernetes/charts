@@ -96,7 +96,7 @@ sentry.conf.py: |-
           {{- else }}
           "CONN_MAX_AGE": {{ .Values.externalPostgresql.connMaxAge }},
           {{- end }}
-          {{- if .Values.externalPostgresql.sslMode }}
+          {{- if and (not .Values.postgresql.enabled) .Values.externalPostgresql.sslMode }}
           'OPTIONS': {
               'sslmode': '{{ .Values.externalPostgresql.sslMode }}',
           },
