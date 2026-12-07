@@ -1,5 +1,7 @@
+import base64
 import json
 import os
+import re
 import subprocess
 import time
 
@@ -7,6 +9,9 @@ import time
 BASE = "develop"
 APPROVER_ID = 5103928  # Mokto
 LABEL = "automerge"
+RELEASE_LABEL = "autorelease: pending"
+MANIFEST = ".release-please-manifest.json"
+VERSION = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
 WORKFLOWS = ("conventional-commits-check.yaml", "lint-test.yaml")
 
 
@@ -19,14 +24,53 @@ def api(path, *, paginate=False, method="GET", env=None, **fields):
     return json.loads(subprocess.check_output(cmd, text=True, env=env))
 
 
-def eligible(pr):
+def eligible(pr, label):
     return (
         pr["state"] == "open"
         and pr["base"]["ref"] == BASE
         and not pr["draft"]
         and pr["mergeable"] is not False
-        and any(label["name"] == LABEL for label in pr["labels"])
+        and any(item["name"] == label for item in pr["labels"])
+        and (label != RELEASE_LABEL or (
+            pr["head"]["ref"] == f"release-please--branches--{BASE}"
+            and pr["head"]["repo"] is not None
+            and pr["head"]["repo"]["id"] == pr["base"]["repo"]["id"]
+        ))
     )
+
+
+def non_major_release(before, after, files):
+    if before.keys() != after.keys():
+        return False
+    expected = {MANIFEST}
+    for chart, old in before.items():
+        new = after[chart]
+        if old == new:
+            continue
+        old_version = VERSION.fullmatch(old)
+        new_version = VERSION.fullmatch(new)
+        if not old_version or not new_version:
+            return False
+        old_parts, new_parts = (tuple(map(int, version.groups())) for version in (old_version, new_version))
+        if old_parts[0] != new_parts[0] or new_parts <= old_parts:
+            return False
+        chart_file = f"{chart}/Chart.yaml"
+        patch = files.get(chart_file, {}).get("patch", "")
+        changed = [line for line in patch.splitlines() if line.startswith(("+", "-"))]
+        if changed != [f"-version: {old}", f"+version: {new}"]:
+            return False
+        expected.update((chart_file, f"{chart}/CHANGELOG.md"))
+    return len(expected) > 1 and files.keys() == expected and all(file["status"] == "modified" for file in files.values())
+
+
+def release_ready(path, sha):
+    before, after = (
+        json.loads(base64.b64decode(api(f"contents/{MANIFEST}", ref=ref)["content"]))
+        for ref in (BASE, sha)
+    )
+    pages = api(f"{path}/files", paginate=True)
+    files = {file["filename"]: file for page in pages for file in page}
+    return non_major_release(before, after, files)
 
 
 def current_approval(reviews, sha):
@@ -48,13 +92,14 @@ def green(runs, number):
     return latest is not None and latest["status"] == "completed" and latest["conclusion"] == "success"
 
 
-def automerge(merge_env):
-    pages = api("issues", paginate=True, state="open", labels=LABEL)
+def automerge(merge_env, *, release=False):
+    label = RELEASE_LABEL if release else LABEL
+    pages = api("issues", paginate=True, state="open", labels=label)
     for issue in (item for page in pages for item in page if "pull_request" in item):
         number = issue["number"]
         path = f"pulls/{number}"
         pr = api(path)
-        if not eligible(pr):
+        if not eligible(pr, label):
             continue
         sha = pr["head"]["sha"]
         for workflow in WORKFLOWS:
@@ -62,15 +107,20 @@ def automerge(merge_env):
             if not green((run for page in pages for run in page["workflow_runs"]), number):
                 break
         else:
-            reviews = api(f"{path}/reviews", paginate=True)
-            if not current_approval([review for page in reviews for review in page], sha):
-                continue
+            if release:
+                if not release_ready(path, sha):
+                    print(f"Skipping PR #{number}: not a metadata-only patch or minor chart release", flush=True)
+                    continue
+            else:
+                reviews = api(f"{path}/reviews", paginate=True)
+                if not current_approval([review for page in reviews for review in page], sha):
+                    continue
             pr = api(path)
             if pr["mergeable"] is None:
                 # GitHub computes mergeability asynchronously after the first read.
                 time.sleep(2)
                 pr = api(path)
-            if not eligible(pr) or pr["mergeable"] is not True or pr["head"]["sha"] != sha:
+            if not eligible(pr, label) or pr["mergeable"] is not True or pr["head"]["sha"] != sha:
                 continue
             result = api(f"{path}/merge", method="PUT", env=merge_env, sha=sha, merge_method="squash")
             if not result["merged"]:
@@ -82,4 +132,4 @@ if __name__ == "__main__":
     token = os.environ.pop("MERGE_TOKEN")
     if not token:
         raise SystemExit("PERSONAL_TOKEN is required to trigger the release workflow on merge")
-    automerge({**os.environ, "GH_TOKEN": token})
+    automerge({**os.environ, "GH_TOKEN": token}, release=os.environ.get("GITHUB_EVENT_NAME") == "schedule")

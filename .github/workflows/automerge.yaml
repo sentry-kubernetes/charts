@@ -7,6 +7,9 @@ on:
   workflow_run:
     workflows: [Automerge Approval Signal, Conventional Commits Check, Lint and Test Charts]
     types: [completed]
+  schedule:
+    - cron: '17 6 * * *'
+      timezone: Europe/Copenhagen
   workflow_dispatch:
 
 permissions:
@@ -23,8 +26,8 @@ jobs:
       (github.event_name != 'pull_request_target' ||
        (github.event.action == 'labeled' && github.event.label.name == 'automerge') ||
        (github.event.action != 'labeled' && contains(github.event.pull_request.labels.*.name, 'automerge')))
-    # Each job scans all labeled PRs, so replacing a queued job cannot lose a PR.
-    concurrency: automerge
+    # A queued run must only be replaced by one that scans the same label.
+    concurrency: ${{ github.event_name == 'schedule' && 'release-automerge' || 'automerge' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
