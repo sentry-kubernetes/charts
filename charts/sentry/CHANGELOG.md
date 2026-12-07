@@ -1,5 +1,14 @@
 # Changelog
 
+## [37.0.1](https://github.com/sentry-kubernetes/charts/compare/sentry-v37.0.0...sentry-v37.0.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **nginx:** match server config ConfigMap name in parent and subchart ([#2338](https://github.com/sentry-kubernetes/charts/issues/2338)) ([4d2535e](https://github.com/sentry-kubernetes/charts/commit/4d2535eecce9adc19bb078e24c15084bfee67793))
+* **sentry:** apply metrics.service.labels to the metrics Service ([#2343](https://github.com/sentry-kubernetes/charts/issues/2343)) ([2e7499b](https://github.com/sentry-kubernetes/charts/commit/2e7499b250cff92687890074c65ab95257bc26c6))
+* **sentry:** render cleanerfs.containerSecurityContext on the cleanerfs container ([#2342](https://github.com/sentry-kubernetes/charts/issues/2342)) ([cf4a66b](https://github.com/sentry-kubernetes/charts/commit/cf4a66b195f408754452115890b4d002da77472d))
+
 ## [37.0.0](https://github.com/sentry-kubernetes/charts/compare/sentry-v36.2.0...sentry-v37.0.0) (2026-12-01)
 
 
