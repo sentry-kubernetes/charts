@@ -1,0 +1,29 @@
+name: Automerge
+
+on:
+  schedule:
+    - cron: '7,17,27,37,47,57 * * * *'
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+  pull-requests: read
+  issues: read
+
+concurrency: automerge
+
+jobs:
+  automerge:
+    if: github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - run: python3 .github/scripts/automerge.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # GITHUB_TOKEN merges do not trigger Release Please on push.
+          MERGE_TOKEN: ${{ secrets.PERSONAL_TOKEN }}
