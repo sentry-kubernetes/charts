@@ -1,8 +1,12 @@
 name: Automerge
 
 on:
-  schedule:
-    - cron: '7,17,27,37,47,57 * * * *'
+  pull_request_target:
+    branches: [develop]
+    types: [labeled, ready_for_review, reopened]
+  workflow_run:
+    workflows: [Automerge Approval Signal, Conventional Commits Check, Lint and Test Charts]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -11,15 +15,21 @@ permissions:
   pull-requests: read
   issues: read
 
-concurrency: automerge
-
 jobs:
   automerge:
-    if: github.ref == 'refs/heads/develop'
+    if: >-
+      github.ref == 'refs/heads/develop' &&
+      (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') &&
+      (github.event_name != 'pull_request_target' ||
+       (github.event.action == 'labeled' && github.event.label.name == 'automerge') ||
+       (github.event.action != 'labeled' && contains(github.event.pull_request.labels.*.name, 'automerge')))
+    # Each job scans all labeled PRs, so replacing a queued job cannot lose a PR.
+    concurrency: automerge
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: ${{ github.sha }}
           persist-credentials: false
 
       - run: python3 .github/scripts/automerge.py

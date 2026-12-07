@@ -8,7 +8,7 @@ PR = {
     "labels": [{"name": "automerge"}], "head": {"sha": "current"},
 }
 REVIEW = {"user": {"id": 5103928}, "state": "APPROVED", "commit_id": "current"}
-RUN = {"id": 1, "created_at": "2026-01-01", "display_title": "PR #42",
+RUN = {"id": 1, "created_at": "2026-01-01", "display_title": "develop PR #42",
        "status": "completed", "conclusion": "success"}
 
 
@@ -35,7 +35,7 @@ def merges(*, pr=PR, reviews=(REVIEW,), runs=None, refreshed=None):
         seen.append(path)
         return {"merged": True}
 
-    with patch.object(automerge, "api", api):
+    with patch.object(automerge, "api", api), patch.object(automerge.time, "sleep"):
         automerge.automerge({"GH_TOKEN": "merge"})
     return "pulls/42/merge" in seen
 
@@ -48,9 +48,12 @@ for patch_values in ({"commit_id": "old"}, {"state": "DISMISSED"}, {"state": "CH
     assert not merges(reviews=[REVIEW, {**REVIEW, **patch_values}])
 assert not merges(refreshed={**PR, "head": {"sha": "new"}})
 assert not merges(refreshed={**PR, "labels": []})
+assert merges(pr={**PR, "mergeable": None}, refreshed=PR)
+assert not merges(refreshed={**PR, "mergeable": None})
 for patch_values in ({"status": "in_progress"}, {"conclusion": "failure"}, {"conclusion": "skipped"}):
     assert not merges(runs={"conventional-commits-check.yaml": [RUN],
                             "lint-test.yaml": [RUN, {**RUN, "id": 2, **patch_values}]})
-assert not merges(runs={"conventional-commits-check.yaml": [RUN],
-                        "lint-test.yaml": [{**RUN, "display_title": "PR #41"}]})
+for unrelated in ("develop PR #41", "other PR #42"):
+    assert not merges(runs={"conventional-commits-check.yaml": [RUN],
+                            "lint-test.yaml": [{**RUN, "display_title": unrelated}]})
 print("Automerge gate checks passed")

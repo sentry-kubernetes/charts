@@ -1,5 +1,5 @@
 name: Conventional Commits Check
-run-name: 'PR #${{ github.event.pull_request.number }}'
+run-name: '${{ github.base_ref }} PR #${{ github.event.pull_request.number }}'
 
 on:
   pull_request:

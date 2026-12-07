@@ -1,6 +1,7 @@
 import json
 import os
 import subprocess
+import time
 
 
 BASE = "develop"
@@ -23,7 +24,7 @@ def eligible(pr):
         pr["state"] == "open"
         and pr["base"]["ref"] == BASE
         and not pr["draft"]
-        and pr["mergeable"] is True
+        and pr["mergeable"] is not False
         and any(label["name"] == LABEL for label in pr["labels"])
     )
 
@@ -40,7 +41,7 @@ def current_approval(reviews, sha):
 
 def green(runs, number):
     latest = max(
-        (run for run in runs if run["display_title"] == f"PR #{number}"),
+        (run for run in runs if run["display_title"] == f"{BASE} PR #{number}"),
         key=lambda run: (run["created_at"], run["id"]),
         default=None,
     )
@@ -65,7 +66,11 @@ def automerge(merge_env):
             if not current_approval([review for page in reviews for review in page], sha):
                 continue
             pr = api(path)
-            if not eligible(pr) or pr["head"]["sha"] != sha:
+            if pr["mergeable"] is None:
+                # GitHub computes mergeability asynchronously after the first read.
+                time.sleep(2)
+                pr = api(path)
+            if not eligible(pr) or pr["mergeable"] is not True or pr["head"]["sha"] != sha:
                 continue
             result = api(f"{path}/merge", method="PUT", env=merge_env, sha=sha, merge_method="squash")
             if not result["merged"]:
