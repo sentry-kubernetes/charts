@@ -13,8 +13,15 @@ metadata:
     heritage: "{{ .Release.Service }}"
     role: metrics
     {{- include "sentry.component.labels" (dict "component" "metrics" "ctx" .) | nindent 4 }}
-    {{- if .Values.metrics.service.additionalLabels }}
-{{ toYaml .Values.metrics.service.additionalLabels | indent 4 }}
+    {{- $componentLabels := include "sentry.component.labels" (dict "component" "metrics" "ctx" .) | fromYaml }}
+    {{- /* metrics.service.labels wins over the legacy additionalLabels, chart labels win over both */}}
+    {{- $labels := mergeOverwrite (deepCopy (.Values.metrics.service.additionalLabels | default dict)) (deepCopy (.Values.metrics.service.labels | default dict)) }}
+    {{- $labels = omit $labels "app" "chart" "release" "heritage" "role" }}
+    {{- range $key, $_ := $componentLabels }}
+    {{- $_ := unset $labels $key }}
+    {{- end }}
+    {{- with $labels }}
+{{ toYaml . | indent 4 }}
     {{- end }}
 spec:
   type: {{ .Values.metrics.service.type }}
