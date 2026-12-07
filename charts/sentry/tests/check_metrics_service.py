@@ -31,6 +31,10 @@ labels = render({"labels": {"team": "obs", "shared": "new"},
 assert labels["team"] == "obs" and labels["legacy"] == "old"
 assert labels["shared"] == "new"
 
+# An empty string is a valid label value and still wins over the legacy map
+labels = render({"labels": {"shared": ""}, "additionalLabels": {"shared": "old"}})
+assert labels["shared"] == "", labels
+
 assert render({"additionalLabels": {"legacy": "old"}})["legacy"] == "old"
 
 overrides = {"app": "custom", "release": "custom", "role": "custom", "chart": "custom",
