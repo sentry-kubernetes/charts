@@ -147,6 +147,8 @@ spec:
         persistentVolumeClaim:
           {{- if .Values.vroom.persistence.existingClaim }}
           claimName: {{ .Values.vroom.persistence.existingClaim }}
+          {{- else if .Values.filestore.profiles.filesystem.persistence.existingClaim }}
+          claimName: {{ .Values.filestore.profiles.filesystem.persistence.existingClaim }}
           {{- else }}
           claimName: sentry-vroom-pvc
           {{- end }}
