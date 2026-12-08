@@ -288,6 +288,9 @@ spec:
 {{- if .Values.relay.volumes }}
 {{ toYaml .Values.relay.volumes | indent 6 }}
 {{- end }}
+{{- if .Values.relay.init.volumes }}
+{{ toYaml .Values.relay.init.volumes | indent 6 }}
+{{- end }}
 {{- if .Values.global.volumes }}
 {{ toYaml .Values.global.volumes | indent 6 }}
 {{- end }}
