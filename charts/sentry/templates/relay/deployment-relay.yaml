@@ -270,6 +270,8 @@ spec:
       serviceAccountName: {{ .Values.serviceAccount.name }}-relay
       {{- end }}
       volumes:
+      {{- /* Names of the pod's volumes, so that relay.init.volumes doesn't define one again */}}
+      {{- $podVolumeNames := list "config" "credentials" }}
       - name: config
         configMap:
           name: {{ template "sentry.fullname" . }}-relay
@@ -277,16 +279,36 @@ spec:
       - name: credentials
         emptyDir: {}
       {{- if and (not .Values.kafka.enabled) .Values.externalKafka.sasl.existingSecret }}
+      {{- $podVolumeNames = append $podVolumeNames "rendered-config" }}
       - name: rendered-config
         emptyDir: {}
       {{- end }}
       {{- if and .Values.geodata.volumeName (include "sentry.geodata.enabled" .) }}
+      {{- $podVolumeNames = append $podVolumeNames .Values.geodata.volumeName }}
       - name: {{ .Values.geodata.volumeName }}
         persistentVolumeClaim:
           claimName: data-sentry-geoip
       {{- end }}
 {{- if .Values.relay.volumes }}
 {{ toYaml .Values.relay.volumes | indent 6 }}
+{{- end }}
+{{- if .Values.relay.init.volumes }}
+{{- /* Skip an init volume that the pod already defines, keeping the pod's definition */}}
+{{- range .Values.relay.volumes }}
+{{- $podVolumeNames = append $podVolumeNames .name }}
+{{- end }}
+{{- range .Values.global.volumes }}
+{{- $podVolumeNames = append $podVolumeNames .name }}
+{{- end }}
+{{- $initVolumes := list }}
+{{- range .Values.relay.init.volumes }}
+{{- if not (has .name $podVolumeNames) }}
+{{- $initVolumes = append $initVolumes . }}
+{{- end }}
+{{- end }}
+{{- if $initVolumes }}
+{{ toYaml $initVolumes | indent 6 }}
+{{- end }}
 {{- end }}
 {{- if .Values.global.volumes }}
 {{ toYaml .Values.global.volumes | indent 6 }}
