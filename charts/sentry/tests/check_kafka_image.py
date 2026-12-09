@@ -89,6 +89,14 @@ spec_over = find(render("--set-json", 'kafka.extraVolumes=[{"name":"extra-volume
 assert "extra-volume" in {v["name"] for v in spec_over["volumes"]}
 kafka_over = next(c for c in spec_over["containers"] if c["name"] == "kafka")
 assert "log4j2-config" not in {m["name"] for m in kafka_over["volumeMounts"]}
+# Exact name match, list or template string: a volume whose name only contains log4j2-config is not ours.
+for over in ('[{"name":"custom-log4j2-config","emptyDir":{}}]',
+             '"- name: custom-log4j2-config\\n  emptyDir: {}"'):
+    spec_sub = find(render("--set-json", "kafka.extraVolumes=" + over),
+                    "StatefulSet", "-kafka-controller")["spec"]["template"]["spec"]
+    assert "custom-log4j2-config" in {v["name"] for v in spec_sub["volumes"]}
+    kafka_sub = next(c for c in spec_sub["containers"] if c["name"] == "kafka")
+    assert "log4j2-config" not in {m["name"] for m in kafka_sub["volumeMounts"]}
 
 # Provisioning: no bitnami-only binaries or scripts.
 job = find(docs, "Job", "-kafka-provisioning")["spec"]["template"]["spec"]

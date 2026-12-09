@@ -2864,7 +2864,11 @@ kafka:
   ## controller.* and broker.*, so overriding those keeps it. The mount is skipped when
   ## the volume is not in extraVolumes (cleared kafka.log4j2 or overridden list).
   extraVolumeMounts: |
-    {{- if and $.Values.log4j2 (contains "log4j2-config" (toYaml $.Values.extraVolumes)) }}
+    {{- $volumes := $.Values.extraVolumes }}
+    {{- if kindIs "string" $volumes }}{{ $volumes = tpl $volumes $ | fromYamlArray }}{{ end }}
+    {{- $names := list }}
+    {{- range $volumes }}{{ $names = append $names .name }}{{ end }}
+    {{- if and $.Values.log4j2 (has "log4j2-config" $names) }}
     - name: log4j2-config
       mountPath: /opt/kafka/config/log4j2.yaml
       subPath: log4j2.yaml
