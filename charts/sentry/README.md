@@ -219,6 +219,8 @@ Note: this table is incomplete, so have a look at the values.yaml in case you mi
 | kafka.controller.nodeSelector | object | `{}` |  |
 | kafka.controller.replicaCount | int | `3` |  |
 | kafka.enabled | bool | `true` |  |
+| kafka.extraVolumeMounts | string | (see `values.yaml`) | Mounts `kafka.log4j2` at `/opt/kafka/config/log4j2.yaml`, the file Kafka 4.x reads; skipped when `kafka.extraVolumes` has no `log4j2-config` volume |
+| kafka.extraVolumes | string | (see `values.yaml`) | The chart's `<release>-kafka-log4j2` ConfigMap, rendered from `kafka.log4j2`. Applies to controllers and brokers, on top of `kafka.controller.extraVolumes` / `kafka.broker.extraVolumes` |
 | kafka.image.repository | string | `"apache/kafka"` | Kafka image (was `bitnamilegacy/kafka` before chart 36.0.0). With `apache/kafka`, SASL/TLS listeners and `kafka.broker.replicaCount > 0` are rejected at render time |
 | kafka.image.tag | string | `"3.9.2"` | Upgrading from 3.7.x keeps the KRaft `metadata.version` at 3.7, so rolling back stays possible |
 | kafka.kraft.enabled | bool | `true` |  |
@@ -227,6 +229,7 @@ Note: this table is incomplete, so have a look at the values.yaml in case you mi
 | kafka.listeners.external.protocol | string | `"PLAINTEXT"` |  |
 | kafka.listeners.interbroker.protocol | string | `"PLAINTEXT"` |  |
 | kafka.log4j | string | (see `values.yaml`) | Console-only log4j config. The image's default writes hourly-rolled log files to the `logs` emptyDir, which fills the pod's ephemeral storage |
+| kafka.log4j2 | string | (see `values.yaml`) | Same as `kafka.log4j` in Log4j 2 format, for Kafka 4.x (ignored by 3.x) |
 | kafka.provisioning.args | list | (see `values.yaml`) | Runs `sentry.kafka.bundledProvisioningScript`: the kafka chart's provisioning script adapted to `apache/kafka` |
 | kafka.provisioning.command | list | `["/bin/bash"]` |  |
 | kafka.provisioning.enabled | bool | `true` |  |

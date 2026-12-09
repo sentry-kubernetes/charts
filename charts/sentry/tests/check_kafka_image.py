@@ -58,6 +58,46 @@ kafka_nolog = next(c for c in spec_nolog["containers"] if c["name"] == "kafka")
 assert not [m for m in kafka_nolog["volumeMounts"] if m["name"] == "log4j-config"]
 assert not [v for v in spec_nolog["volumes"] if v["name"] == "log4j-config"]
 
+# Kafka 4.x (Log4j 2) reads log4j2.yaml instead: same stdout-only config from the chart's ConfigMap.
+log4j2_cm = find(docs, "ConfigMap", "-kafka-log4j2")
+log4j2 = yaml.safe_load(log4j2_cm["data"]["log4j2.yaml"])["Configuration"]
+assert list(log4j2["Appenders"]) == ["Console"], log4j2["Appenders"]
+assert all("AppenderRef" not in logger for logger in log4j2["Loggers"]["Logger"])
+mounts = {m["name"]: m for m in kafka["volumeMounts"]}
+assert mounts["log4j2-config"]["mountPath"] == "/opt/kafka/config/log4j2.yaml"
+assert mounts["log4j2-config"]["subPath"] == "log4j2.yaml"
+volumes = {v["name"]: v for v in spec["volumes"]}
+assert volumes["log4j2-config"]["configMap"]["name"] == log4j2_cm["metadata"]["name"]
+docs_nolog2 = render("--set", "kafka.log4j2=")
+spec_nolog2 = find(docs_nolog2, "StatefulSet", "-kafka-controller")["spec"]["template"]["spec"]
+assert not [d for d in docs_nolog2 if d["metadata"]["name"].endswith("-kafka-log4j2")]
+assert not [v for v in spec_nolog2["volumes"] if v["name"] == "log4j2-config"]
+kafka_nolog2 = next(c for c in spec_nolog2["containers"] if c["name"] == "kafka")
+assert not [m for m in kafka_nolog2["volumeMounts"] if m["name"] == "log4j2-config"]
+
+# A user controller.extraVolumes override keeps its volume and the log4j2 mount/volume pair.
+extra = ["--set", "kafka.controller.extraVolumes[0].name=extra-volume",
+         "--set-json", "kafka.controller.extraVolumes[0].emptyDir={}"]
+spec_extra = find(render(*extra), "StatefulSet", "-kafka-controller")["spec"]["template"]["spec"]
+volumes_extra = {v["name"] for v in spec_extra["volumes"]}
+assert {"extra-volume", "log4j2-config"} <= volumes_extra, volumes_extra
+kafka_extra = next(c for c in spec_extra["containers"] if c["name"] == "kafka")
+assert "log4j2-config" in {m["name"] for m in kafka_extra["volumeMounts"]}
+# Overriding the global extraVolumes drops the log4j2 volume: its mount must go too.
+spec_over = find(render("--set-json", 'kafka.extraVolumes=[{"name":"extra-volume","emptyDir":{}}]'),
+                 "StatefulSet", "-kafka-controller")["spec"]["template"]["spec"]
+assert "extra-volume" in {v["name"] for v in spec_over["volumes"]}
+kafka_over = next(c for c in spec_over["containers"] if c["name"] == "kafka")
+assert "log4j2-config" not in {m["name"] for m in kafka_over["volumeMounts"]}
+# Exact name match, list or template string: a volume whose name only contains log4j2-config is not ours.
+for over in ('[{"name":"custom-log4j2-config","emptyDir":{}}]',
+             '"- name: custom-log4j2-config\\n  emptyDir: {}"'):
+    spec_sub = find(render("--set-json", "kafka.extraVolumes=" + over),
+                    "StatefulSet", "-kafka-controller")["spec"]["template"]["spec"]
+    assert "custom-log4j2-config" in {v["name"] for v in spec_sub["volumes"]}
+    kafka_sub = next(c for c in spec_sub["containers"] if c["name"] == "kafka")
+    assert "log4j2-config" not in {m["name"] for m in kafka_sub["volumeMounts"]}
+
 # Provisioning: no bitnami-only binaries or scripts.
 job = find(docs, "Job", "-kafka-provisioning")["spec"]["template"]["spec"]
 waits = [c for c in job["initContainers"] if c["name"] == "wait-for-available-kafka"]
