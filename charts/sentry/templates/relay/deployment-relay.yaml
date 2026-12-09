@@ -289,7 +289,23 @@ spec:
 {{ toYaml .Values.relay.volumes | indent 6 }}
 {{- end }}
 {{- if .Values.relay.init.volumes }}
-{{ toYaml .Values.relay.init.volumes | indent 6 }}
+{{- /* Skip an init volume that relay.volumes or global.volumes already defines, so the pod has it once */}}
+{{- $podVolumeNames := list }}
+{{- range .Values.relay.volumes }}
+{{- $podVolumeNames = append $podVolumeNames .name }}
+{{- end }}
+{{- range .Values.global.volumes }}
+{{- $podVolumeNames = append $podVolumeNames .name }}
+{{- end }}
+{{- $initVolumes := list }}
+{{- range .Values.relay.init.volumes }}
+{{- if not (has .name $podVolumeNames) }}
+{{- $initVolumes = append $initVolumes . }}
+{{- end }}
+{{- end }}
+{{- if $initVolumes }}
+{{ toYaml $initVolumes | indent 6 }}
+{{- end }}
 {{- end }}
 {{- if .Values.global.volumes }}
 {{ toYaml .Values.global.volumes | indent 6 }}
