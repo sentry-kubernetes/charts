@@ -2,6 +2,10 @@
 
 The changelog below refers to the main `sentry` chart only.
 
+## Upgrading to Chart 37.1.0
+
+- Kafka 4.x uses Log4j 2 and ignores `kafka.log4j`: it reads `/opt/kafka/config/log4j2.yaml`, whose default writes hourly-rolled files to the `logs` emptyDir. The chart now also sets a console-only `kafka.log4j2`, mounted there from a new `<release>-kafka-log4j2` ConfigMap; Kafka 3.x ignores it. The default `kafka.image.tag` stays 3.9.2. If you run `apache/kafka` 4.x with a custom `kafka.log4j`, port it to `kafka.log4j2` (Log4j 2 format).
+
 ## Upgrading to Chart 36.2.0
 
 - New values `sentry.taskBroker.store.postgres.migrationHost`, `migrationPort` and

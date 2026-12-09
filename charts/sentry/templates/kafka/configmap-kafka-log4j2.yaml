@@ -1,0 +1,14 @@
+{{- /* Kafka 4.x Log4j 2 config; the kafka chart only renders a log4j 1 log4j.properties. */ -}}
+{{- if and .Values.kafka.enabled .Values.kafka.log4j2 }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ printf "%s-kafka-log4j2" .Release.Name | trunc 63 | trimSuffix "-" }}
+  labels:
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+    app.kubernetes.io/name: kafka
+data:
+  log4j2.yaml: |-
+    {{- .Values.kafka.log4j2 | nindent 4 }}
+{{- end }}
