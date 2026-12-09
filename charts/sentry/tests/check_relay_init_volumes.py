@@ -21,33 +21,46 @@ def render(values):
     return spec["volumes"], init_mounts
 
 
-def names(volumes):
-    return [v["name"] for v in volumes]
+def init_volume(name):
+    """relay.init values with a volume called name that the init container mounts"""
+    volume = {"name": name, "configMap": {"name": "relay-extra"}}
+    return volume, {"volumes": [volume], "volumeMounts": [{"name": name, "mountPath": f"/extra/{name}"}]}
 
 
-volumes, init_mounts = render({})
-assert names(volumes) == ["config", "credentials"], volumes
-
-init = {
-    "volumes": [{"name": "relay-init-extra", "emptyDir": {}}],
-    "volumeMounts": [{"name": "relay-init-extra", "mountPath": "/extra"}],
-}
-
-volumes, init_mounts = render({"relay": {"init": init}})
-assert "relay-init-extra" in init_mounts, init_mounts
-# Every volume the init container mounts has to be defined on the pod
-assert set(init_mounts) <= set(names(volumes)), (init_mounts, volumes)
-
-# A volume declared in relay.volumes or global.volumes as well as in
-# relay.init.volumes stays defined once on the pod, as the pod-level entry
-pod_volume = {"name": "relay-init-extra", "configMap": {"name": "relay-extra"}}
-for values in (
-    {"relay": {"init": init, "volumes": [pod_volume]}},
-    {"relay": {"init": init}, "global": {"volumes": [pod_volume]}},
-):
+def check(values, name, expected):
     volumes, init_mounts = render(values)
-    assert "relay-init-extra" in init_mounts, init_mounts
-    assert set(init_mounts) <= set(names(volumes)), (init_mounts, volumes)
-    assert [v for v in volumes if v["name"] == "relay-init-extra"] == [pod_volume], volumes
+    assert name in init_mounts, init_mounts
+    # Every volume the init container mounts has to be defined on the pod
+    assert set(init_mounts) <= {v["name"] for v in volumes}, (init_mounts, volumes)
+    # and the pod defines it once
+    assert [v for v in volumes if v["name"] == name] == [expected], volumes
+
+
+volumes, _ = render({})
+assert [v["name"] for v in volumes] == ["config", "credentials"], volumes
+
+extra, init = init_volume("relay-init-extra")
+check({"relay": {"init": init}}, "relay-init-extra", extra)
+
+# A volume that the pod already defines keeps the pod's definition: one from
+# relay.volumes or global.volumes,
+pod_volume = {"name": "relay-init-extra", "emptyDir": {}}
+check({"relay": {"init": init, "volumes": [pod_volume]}}, "relay-init-extra", pod_volume)
+check({"relay": {"init": init}, "global": {"volumes": [pod_volume]}}, "relay-init-extra", pod_volume)
+
+# or one of the chart's own volumes, when the chart renders it
+_, init = init_volume("credentials")
+check({"relay": {"init": init}}, "credentials", {"name": "credentials", "emptyDir": {}})
+
+external_kafka_sasl = {
+    "kafka": {"enabled": False},
+    "externalKafka": {"host": "kafka", "port": 9092, "sasl": {
+        "existingSecret": "kafka-sasl",
+        "existingSecretKeys": {"mechanism": "mechanism", "username": "username", "password": "password"},
+    }},
+}
+rendered_config, init = init_volume("rendered-config")
+check({"relay": {"init": init}}, "rendered-config", rendered_config)
+check({"relay": {"init": init}, **external_kafka_sasl}, "rendered-config", {"name": "rendered-config", "emptyDir": {}})
 
 print("Relay init volume checks passed")
