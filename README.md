@@ -236,6 +236,8 @@ externalPostgresql:
 
 `externalPostgresql.sslMode` is passed to libpq as `sslmode` and only applies to the external server. Omit it when the server does not support TLS.
 
+With `pgbouncer.enabled: true` Sentry connects to the chart's PgBouncer rather than to PostgreSQL directly, and `sslMode` describes the Sentry → PgBouncer leg: PgBouncer serves no TLS with the chart defaults, and `sslMode: require` fails with `server does not support SSL, but SSL was required`. To keep `require` behind PgBouncer, terminate TLS on PgBouncer itself: set `CLIENT_TLS_SSLMODE=require` with `CLIENT_TLS_CERT_FILE` and `CLIENT_TLS_KEY_FILE` in `pgbouncer.env`, mounting the certificate through `pgbouncer.volumes` and `pgbouncer.volumeMounts`. TLS from PgBouncer to PostgreSQL is a separate setting, `SERVER_TLS_SSLMODE`.
+
 ## Persistence
 
 This chart is capable of mounting the sentry-data PV in the Sentry worker and cron pods. This feature is disabled by default, but is needed for some advanced features such as private sourcemaps.
