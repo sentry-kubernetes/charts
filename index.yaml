@@ -752,6 +752,42 @@ entries:
   sentry:
   - apiVersion: v2
     appVersion: 26.11.0
+    created: "2026-12-09T18:55:07.667527473Z"
+    dependencies:
+    - name: memcached
+      repository: oci://registry-1.docker.io/cloudpirates
+      version: 0.14.14
+    - condition: redis.enabled
+      name: redis
+      repository: oci://registry-1.docker.io/bitnamicharts
+      version: 17.11.3
+    - condition: kafka.enabled
+      name: kafka
+      repository: oci://registry-1.docker.io/bitnamicharts
+      version: 29.3.14
+    - condition: postgresql.enabled
+      name: postgresql
+      repository: oci://registry-1.docker.io/bitnamicharts
+      version: 12.5.1
+    - condition: nginx.enabled
+      name: nginx
+      repository: oci://registry-1.docker.io/cloudpirates
+      version: 0.16.18
+    description: A Helm chart for Kubernetes
+    digest: 5f558215ed57ad4ed2f4974aa9fae68decb043bb6d7d3f8f5fc3cf4d5f5ae8fa
+    home: https://github.com/sentry-kubernetes/charts
+    icon: https://raw.githubusercontent.com/sentry-kubernetes/charts/refs/heads/develop/docs/logo.png
+    maintainers:
+    - name: sentry-kubernetes
+    name: sentry
+    sources:
+    - https://github.com/sentry-kubernetes/charts/tree/develop/charts/sentry
+    type: application
+    urls:
+    - https://sentry-kubernetes.github.io/charts/sentry-37.0.2.tgz
+    version: 37.0.2
+  - apiVersion: v2
+    appVersion: 26.11.0
     created: "2026-12-07T21:39:41.940582871Z"
     dependencies:
     - name: memcached
@@ -16998,4 +17034,4 @@ entries:
     urls:
     - https://sentry-kubernetes.github.io/charts/sentry-kubernetes-0.3.0.tgz
     version: 0.3.0
-generated: "2026-12-07T21:39:41.920218764Z"
+generated: "2026-12-09T18:55:07.643684588Z"
