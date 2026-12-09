@@ -213,13 +213,14 @@ Note: this table is incomplete, so have a look at the values.yaml in case you mi
 | kafka.controller.args | list | `["/opt/bitnami/kafka/config/server.properties"]` | Config file passed to `kafka-server-start.sh` (rendered there by the kafka chart's init container) |
 | kafka.controller.command | list | `["/opt/kafka/bin/kafka-server-start.sh"]` | Starts Kafka directly; the bitnami entrypoint does not exist on `apache/kafka` |
 | kafka.controller.extraEnvVars | list | `[{"name":"EXTRA_ARGS","value":"-name kafkaServer"}]` | Drops `-loggc` from `kafka-server-start.sh`, so no GC log is written to the `logs` emptyDir |
-| kafka.controller.extraVolumeMounts | string | (see `values.yaml`) | Mounts `kafka.log4j` / `kafka.existingLog4jConfigMap` at `/opt/kafka/config/log4j.properties` and `kafka.log4j2` at `/opt/kafka/config/log4j2.yaml`, the files `kafka-server-start.sh` reads on Kafka 3.x and 4.x |
-| kafka.controller.extraVolumes | string | (see `values.yaml`) | The chart's `<release>-kafka-log4j2` ConfigMap, rendered from `kafka.log4j2` |
+| kafka.controller.extraVolumeMounts | string | (see `values.yaml`) | Mounts `kafka.log4j` / `kafka.existingLog4jConfigMap` at `/opt/kafka/config/log4j.properties`, the file `kafka-server-start.sh` reads |
 | kafka.controller.initContainers | list | (see `values.yaml`) | `kafka-kraft-format`: formats KRaft storage on first start (`--ignore-formatted` on later starts) |
 | kafka.controller.logPersistence.mountPath | string | `"/opt/kafka/logs"` | Kafka application log directory; must be writable because the root filesystem is read-only |
 | kafka.controller.nodeSelector | object | `{}` |  |
 | kafka.controller.replicaCount | int | `3` |  |
 | kafka.enabled | bool | `true` |  |
+| kafka.extraVolumeMounts | string | (see `values.yaml`) | Mounts `kafka.log4j2` at `/opt/kafka/config/log4j2.yaml`, the file Kafka 4.x reads; skipped when `kafka.extraVolumes` has no `log4j2-config` volume |
+| kafka.extraVolumes | string | (see `values.yaml`) | The chart's `<release>-kafka-log4j2` ConfigMap, rendered from `kafka.log4j2`. Applies to controllers and brokers, on top of `kafka.controller.extraVolumes` / `kafka.broker.extraVolumes` |
 | kafka.image.repository | string | `"apache/kafka"` | Kafka image (was `bitnamilegacy/kafka` before chart 36.0.0). With `apache/kafka`, SASL/TLS listeners and `kafka.broker.replicaCount > 0` are rejected at render time |
 | kafka.image.tag | string | `"3.9.2"` | Upgrading from 3.7.x keeps the KRaft `metadata.version` at 3.7, so rolling back stays possible |
 | kafka.kraft.enabled | bool | `true` |  |

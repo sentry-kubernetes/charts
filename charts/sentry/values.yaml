@@ -2858,6 +2858,23 @@ kafka:
             level: INFO
           - name: kafka.authorizer.logger
             level: INFO
+  ## Kafka 4.x reads /opt/kafka/config/log4j2.yaml: kafka.log4j2 is mounted there from
+  ## the chart's own ConfigMap (the kafka chart only renders log4j.properties). Set on the
+  ## kafka chart's global extraVolumes/extraVolumeMounts, which it renders next to
+  ## controller.* and broker.*, so overriding those keeps it. The mount is skipped when
+  ## the volume is not in extraVolumes (cleared kafka.log4j2 or overridden list).
+  extraVolumeMounts: |
+    {{- if and $.Values.log4j2 (contains "log4j2-config" (toYaml $.Values.extraVolumes)) }}
+    - name: log4j2-config
+      mountPath: /opt/kafka/config/log4j2.yaml
+      subPath: log4j2.yaml
+    {{- end }}
+  extraVolumes: |
+    {{- if $.Values.log4j2 }}
+    - name: log4j2-config
+      configMap:
+        name: {{ printf "%s-kafka-log4j2" $.Release.Name | trunc 63 | trimSuffix "-" }}
+    {{- end }}
   ## Kafka broker configuration.
   ## These values are passed directly to the bitnami/kafka chart as `config`.
   ## Ref: https://github.com/bitnami/charts/tree/main/bitnami/kafka#kafka-broker-configuration
@@ -3125,25 +3142,13 @@ kafka:
     # used instead of KAFKA_LOG4J_OPTS: that env var would also be inherited by CLI
     # tools run with `kubectl exec` (kafka-topics.sh, ...), replacing their quiet
     # tools-log4j.properties and printing INFO logs into their stdout.
-    # Kafka 4.x reads /opt/kafka/config/log4j2.yaml instead: kafka.log4j2 is mounted
-    # there from the chart's own ConfigMap (the kafka chart only renders log4j.properties).
-    # Template strings so the mounts disappear if kafka.log4j / kafka.log4j2 is cleared.
+    # Kafka 4.x reads log4j2.yaml instead: see kafka.extraVolumeMounts.
+    # A template string so the mount disappears if kafka.log4j is cleared.
     extraVolumeMounts: |
       {{- if or $.Values.log4j $.Values.existingLog4jConfigMap }}
       - name: log4j-config
         mountPath: /opt/kafka/config/log4j.properties
         subPath: log4j.properties
-      {{- end }}
-      {{- if $.Values.log4j2 }}
-      - name: log4j2-config
-        mountPath: /opt/kafka/config/log4j2.yaml
-        subPath: log4j2.yaml
-      {{- end }}
-    extraVolumes: |
-      {{- if $.Values.log4j2 }}
-      - name: log4j2-config
-        configMap:
-          name: {{ printf "%s-kafka-log4j2" $.Release.Name | trunc 63 | trimSuffix "-" }}
       {{- end }}
     # Data stays on the chart default mountPath (/bitnami/kafka). Do NOT use
     # /var/lib/kafka: apache/kafka declares `VOLUME /var/lib/kafka/data`, and
