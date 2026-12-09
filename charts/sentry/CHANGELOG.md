@@ -1,5 +1,12 @@
 # Changelog
 
+## [37.0.2](https://github.com/sentry-kubernetes/charts/compare/sentry-v37.0.1...sentry-v37.0.2) (2026-12-09)
+
+
+### Bug Fixes
+
+* **sentry:** mount the profiles existingClaim in vroom ([#2348](https://github.com/sentry-kubernetes/charts/issues/2348)) ([77764b8](https://github.com/sentry-kubernetes/charts/commit/77764b859d60100d09d6b90f8f727f6b02583858))
+
 ## [37.0.1](https://github.com/sentry-kubernetes/charts/compare/sentry-v37.0.0...sentry-v37.0.1) (2026-12-07)
 
 
