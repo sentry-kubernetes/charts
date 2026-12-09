@@ -1,5 +1,17 @@
 # Changelog
 
+## [37.1.0](https://github.com/sentry-kubernetes/charts/compare/sentry-v37.0.2...sentry-v37.1.0) (2026-12-09)
+
+
+### Features
+
+* **sentry:** ship a console-only log4j2.yaml for Kafka 4.x ([#2351](https://github.com/sentry-kubernetes/charts/issues/2351)) ([a2f46d8](https://github.com/sentry-kubernetes/charts/commit/a2f46d8c668a682c8e1f852c03c7e04d25e46934))
+
+
+### Bug Fixes
+
+* **postgresql:** document externalPostgresql keys and scope sslMode to external server ([#2341](https://github.com/sentry-kubernetes/charts/issues/2341)) ([86fa67f](https://github.com/sentry-kubernetes/charts/commit/86fa67fa21f55d9e12192f05b267264f0fcb1e61))
+
 ## [37.0.2](https://github.com/sentry-kubernetes/charts/compare/sentry-v37.0.1...sentry-v37.0.2) (2026-12-09)
 
 
