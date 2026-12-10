@@ -60,10 +60,7 @@ spec:
           imagePullSecrets:
 {{ toYaml .Values.images.sentry.imagePullSecrets | indent 12 }}
             {{- end }}
-            {{- if .Values.cleanerfs.securityContext }}
-          securityContext:
-{{ toYaml .Values.cleanerfs.securityContext | indent 12 }}
-      {{- end }}
+          {{- include "sentry.podSecurityContext" (dict "securityContext" .Values.cleanerfs.securityContext "ctx" .) | nindent 10 }}
           containers:
           - name: {{ .Chart.Name }}-sentry-cleanerfs
             image: "{{ template "sentry.image" . }}"

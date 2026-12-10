@@ -64,15 +64,7 @@ spec:
       dnsConfig:
 {{ toYaml .Values.dnsConfig | indent 8 }}
       {{- end }}
-      {{- if .Values.hooks.dbInit.securityContext }}
-      securityContext:
-{{ toYaml .Values.hooks.dbInit.securityContext | indent 8 }}
-      {{- else }}
-      {{- if .Values.hooks.securityContext }}
-      securityContext:
-{{ toYaml .Values.hooks.securityContext | indent 8 }}
-      {{- end }}
-      {{- end }}
+      {{- include "sentry.podSecurityContext" (dict "securityContext" (.Values.hooks.dbInit.securityContext | default .Values.hooks.securityContext) "ctx" .) | nindent 6 }}
       initContainers:
 {{ include "sentry.initContainer.nodestore-s3" . | indent 6 }}
       containers:
