@@ -33,10 +33,15 @@ assert claim == "sentry-vroom-pvc" and "sentry-vroom-pvc" in pvcs, (claim, pvcs)
 claim, pvcs = render(profiles_claim="profiles-claim")
 assert claim == "profiles-claim" and "sentry-vroom-pvc" not in pvcs, (claim, pvcs)
 
-claim, _ = render(vroom_claim="vroom-claim")
-assert claim == "vroom-claim", claim
+# vroom mounts its own existingClaim, so sentry-vroom-pvc would go unused
+claim, pvcs = render(vroom_claim="vroom-claim")
+assert claim == "vroom-claim" and "sentry-vroom-pvc" not in pvcs, (claim, pvcs)
 
-claim, _ = render(vroom_claim="vroom-claim", profiles_claim="profiles-claim")
-assert claim == "vroom-claim", claim
+claim, pvcs = render(vroom_claim="vroom-claim", profiles_claim="profiles-claim")
+assert claim == "vroom-claim" and "sentry-vroom-pvc" not in pvcs, (claim, pvcs)
+
+# An existingClaim that names the chart's PVC keeps it, as before
+claim, pvcs = render(vroom_claim="sentry-vroom-pvc")
+assert claim == "sentry-vroom-pvc" and "sentry-vroom-pvc" in pvcs, (claim, pvcs)
 
 print("Vroom persistence checks passed")
