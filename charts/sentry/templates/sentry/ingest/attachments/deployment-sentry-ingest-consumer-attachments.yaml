@@ -199,7 +199,7 @@ spec:
 {{- if .Values.global.volumes }}
 {{ toYaml .Values.global.volumes | indent 6 }}
 {{- end }}
-      {{- if .Values.sentry.ingestConsumerEvents.priorityClassName }}
-      priorityClassName: "{{ .Values.sentry.ingestConsumerEvents.priorityClassName }}"
+      {{- if .Values.sentry.ingestConsumerAttachments.priorityClassName }}
+      priorityClassName: "{{ .Values.sentry.ingestConsumerAttachments.priorityClassName }}"
       {{- end }}
 {{- end }}

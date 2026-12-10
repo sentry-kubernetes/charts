@@ -38,4 +38,17 @@ for values, volume in cases:
     assert spec.get("priorityClassName") == "web", values
     assert volume in [v["name"] for v in spec["volumes"]], (values, spec["volumes"])
 
+# Each ingest consumer reads its own priorityClassName
+consumers = {
+    "ingestConsumerEvents": "templates/sentry/ingest/events/deployment-sentry-ingest-consumer-events.yaml",
+    "ingestConsumerAttachments": "templates/sentry/ingest/attachments/deployment-sentry-ingest-consumer-attachments.yaml",
+    "ingestConsumerTransactions": "templates/sentry/ingest/transactions/deployment-sentry-ingest-consumer-transactions.yaml",
+}
+values = {"sentry": {key: {"priorityClassName": key} for key in consumers}}
+for key, template in consumers.items():
+    assert render(values, template).get("priorityClassName") == key, key
+
+only_events = {"sentry": {"ingestConsumerEvents": {"priorityClassName": "events"}}}
+assert "priorityClassName" not in render(only_events, consumers["ingestConsumerAttachments"])
+
 print("priorityClassName checks passed")
