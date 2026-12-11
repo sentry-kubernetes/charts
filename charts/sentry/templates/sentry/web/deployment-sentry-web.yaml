@@ -208,7 +208,7 @@ spec:
       {{- if .Values.sentry.web.customCA }}
       - name: custom-ca
         secret:
-{{ toYaml .Values.sentry.web.customCA | indent 10 }}
+{{ toYaml (omit .Values.sentry.web.customCA "item") | indent 10 }}
       {{ end }}
       {{- if .Values.sentry.web.priorityClassName }}
       priorityClassName: "{{ .Values.sentry.web.priorityClassName }}"
