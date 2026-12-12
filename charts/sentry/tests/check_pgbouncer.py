@@ -47,18 +47,32 @@ def query(password):
                   "-d", "app", "-Atc", "select current_user, current_database()", timeout=15)
 
 
+setup_sql = (
+    "SELECT 'CREATE ROLE app LOGIN' WHERE NOT EXISTS "
+    "(SELECT FROM pg_roles WHERE rolname = 'app')\\gexec\n"
+    "SELECT 'CREATE DATABASE app OWNER app' WHERE NOT EXISTS "
+    "(SELECT FROM pg_database WHERE datname = 'app')\\gexec\n"
+)
+
+
 def check_backend(backend):
     docker("run", "-d", "--name", postgres, "--network", network, "--network-alias", "postgres",
            "-e", "POSTGRES_PASSWORD=check-admin", "-e", "POSTGRES_HOST_AUTH_METHOD=" + backend,
            "postgres:16-alpine", "-c", "password_encryption=" + backend, check=True)
+    # `pg_isready` answers from the socket-only temporary server the image's
+    # entrypoint runs during initdb and stops before the real server starts.
+    # A single check plus one `psql` therefore races the handover: the client
+    # can connect to the temporary server and lose the connection when it is
+    # stopped (psql exit code 2). Retry the idempotent setup instead, so the
+    # retry also recovers when the first attempt was cut off halfway through.
     for _ in range(60):
-        if docker("exec", postgres, "pg_isready", "-U", "postgres").returncode == 0:
+        setup = docker("exec", "-i", postgres, "psql", "-U", "postgres", "-v", "ON_ERROR_STOP=1",
+                       input=setup_sql)
+        if setup.returncode == 0:
             break
         time.sleep(1)
     else:
-        raise AssertionError("PostgreSQL did not start")
-    docker("exec", "-i", postgres, "psql", "-U", "postgres", "-v", "ON_ERROR_STOP=1",
-           input="CREATE ROLE app LOGIN; CREATE DATABASE app OWNER app;", check=True)
+        raise AssertionError("PostgreSQL did not accept the setup statements: " + setup.stderr.strip())
     for password in ["ordinary", "colon:password", "at@password", "both:p@ss/word?= x"]:
         docker("exec", "-i", postgres, "psql", "-U", "postgres", "-v", "ON_ERROR_STOP=1",
                input="ALTER ROLE app PASSWORD '" + password + "';", check=True)
