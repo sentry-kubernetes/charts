@@ -1,6 +1,7 @@
 {{- if has "feature-complete" .Values.profiles }}
 {{- if .Values.sentry.features.enableProfiling }}
-{{- if and .Values.vroom.persistence.enabled (not .Values.filestore.profiles.filesystem.persistence.existingClaim) }}
+{{- /* Skipped when vroom mounts an existingClaim, unless that claim is this PVC */}}
+{{- if and .Values.vroom.persistence.enabled (eq (default "sentry-vroom-pvc" .Values.vroom.persistence.existingClaim) "sentry-vroom-pvc") (not .Values.filestore.profiles.filesystem.persistence.existingClaim) }}
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
