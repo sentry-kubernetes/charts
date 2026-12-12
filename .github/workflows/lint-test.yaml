@@ -73,3 +73,38 @@ jobs:
       - name: Run chart-testing (install)
         if: steps.list-changed.outputs.changed == 'true'
         run: ct install --debug --target-branch ${{ github.event.repository.default_branch }} --helm-extra-args "--timeout 1000s"
+
+  chart-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Helm
+        uses: azure/setup-helm@v5
+        with:
+          version: v4.3.3
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.15"
+
+      - name: Install test dependencies
+        run: |
+          python3 -m pip install --disable-pip-version-check pyyaml
+          # The chart tarballs are not committed, so the scripts cannot render
+          # the chart without them.
+          helm dependency build charts/sentry
+
+      # Every script renders the chart with `helm template` and asserts on the
+      # resulting manifests. They run unconditionally: the whole set takes about
+      # a minute and catches template regressions that `ct install` only fails on
+      # 20 minutes later.
+      - name: Run chart template tests
+        run: |
+          for t in charts/sentry/tests/check_*.py; do
+            echo "::group::$t"
+            timeout 300 python3 "$t"
+            echo "::endgroup::"
+          done
