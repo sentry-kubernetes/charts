@@ -1,5 +1,15 @@
 # Changelog
 
+## [37.1.1](https://github.com/sentry-kubernetes/charts/compare/sentry-v37.1.0...sentry-v37.1.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* **sentry:** apply sentry.podSecurityContext to cleanerfs, db-init and user-create ([#2357](https://github.com/sentry-kubernetes/charts/issues/2357)) ([5ad5761](https://github.com/sentry-kubernetes/charts/commit/5ad576184ee14951b4ae53c0ed9638ce37ad687d))
+* **sentry:** keep sentry.web.customCA.item out of the custom-ca volume ([#2355](https://github.com/sentry-kubernetes/charts/issues/2355)) ([c88aef0](https://github.com/sentry-kubernetes/charts/commit/c88aef0da3b2a33c4cc0d09fb29a3c5ccfb9ce87))
+* **sentry:** render priorityClassName correctly for web and the attachments consumer ([#2354](https://github.com/sentry-kubernetes/charts/issues/2354)) ([e9f7200](https://github.com/sentry-kubernetes/charts/commit/e9f7200d5fe02da5ec66a9aabce16ed9cb8aa745))
+* **sentry:** skip sentry-vroom-pvc when vroom mounts its existingClaim ([#2356](https://github.com/sentry-kubernetes/charts/issues/2356)) ([a7d237e](https://github.com/sentry-kubernetes/charts/commit/a7d237e59e46c8ae01022eae3fbde012e1afab7e))
+
 ## [37.1.0](https://github.com/sentry-kubernetes/charts/compare/sentry-v37.0.2...sentry-v37.1.0) (2026-12-09)
 
 
