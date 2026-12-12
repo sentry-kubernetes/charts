@@ -122,7 +122,18 @@ def automerge(merge_env, *, release=False):
                 pr = api(path)
             if not eligible(pr, label) or pr["mergeable"] is not True or pr["head"]["sha"] != sha:
                 continue
-            result = api(f"{path}/merge", method="PUT", env=merge_env, sha=sha, merge_method="squash")
+            for attempt in range(3):
+                try:
+                    result = api(f"{path}/merge", method="PUT", env=merge_env, sha=sha, merge_method="squash")
+                    break
+                except subprocess.CalledProcessError:
+                    # A failed response can still have merged the PR
+                    if api(path)["merged"]:
+                        result = {"merged": True}
+                        break
+                    if attempt == 2:
+                        raise
+                    time.sleep(30)
             if not result["merged"]:
                 raise RuntimeError(f"PR #{number}: {result['message']}")
             print(f"Squash-merged PR #{number} at {sha}", flush=True)

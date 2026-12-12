@@ -1,12 +1,13 @@
 import base64
 import json
+import subprocess
 from unittest.mock import patch
 
 import automerge
 
 
 PR = {
-    "state": "open", "base": {"ref": "develop"}, "draft": False, "mergeable": True,
+    "state": "open", "base": {"ref": "develop"}, "draft": False, "mergeable": True, "merged": False,
     "labels": [{"name": "automerge"}], "head": {"sha": "current"},
 }
 RELEASE_PR = {
@@ -30,7 +31,8 @@ def release_files(after):
             yield {"filename": f"{chart}/CHANGELOG.md", "status": "modified"}
 
 
-def merges(*, pr=PR, reviews=(REVIEW,), runs=None, refreshed=None, release=False, after=PATCH, files=None):
+def merges(*, pr=PR, reviews=(REVIEW,), runs=None, refreshed=None, release=False, after=PATCH, files=None,
+           failures=0, merged_on_failure=False):
     seen = []
     if runs is None:
         runs = {workflow: [RUN] for workflow in automerge.WORKFLOWS}
@@ -40,6 +42,8 @@ def merges(*, pr=PR, reviews=(REVIEW,), runs=None, refreshed=None, release=False
             assert request["labels"] == ("autorelease: pending" if release else "automerge")
             return [[{"number": 41}, {"number": 42, "pull_request": {}}]]
         if path == "pulls/42":
+            if merged_on_failure and "failed" in seen:
+                return {**pr, "merged": True}
             response = refreshed if seen and refreshed is not None else pr
             seen.append(path)
             return response
@@ -58,11 +62,14 @@ def merges(*, pr=PR, reviews=(REVIEW,), runs=None, refreshed=None, release=False
         assert request == {"method": "PUT", "env": {"GH_TOKEN": "merge"},
                            "sha": "current", "merge_method": "squash"}
         seen.append(path)
+        if seen.count(path) <= failures:
+            seen.append("failed")
+            raise subprocess.CalledProcessError(1, "gh")
         return {"merged": True}
 
     with patch.object(automerge, "api", api), patch.object(automerge.time, "sleep"):
         automerge.automerge({"GH_TOKEN": "merge"}, release=release)
-    return "pulls/42/merge" in seen
+    return seen.count("pulls/42/merge")
 
 
 assert merges(reviews=[REVIEW, {**REVIEW, "state": "COMMENTED"}])
@@ -97,4 +104,13 @@ assert not merges(pr=RELEASE_PR, release=True,
 files = list(release_files(PATCH))
 files[1] = {**files[1], "patch": "-version: 37.0.0\n+version: 38.0.0"}
 assert not merges(pr=RELEASE_PR, release=True, files=files)
+
+# A failed merge call is retried, unless the PR got merged anyway
+assert merges(pr=RELEASE_PR, release=True, failures=2) == 3
+assert merges(pr=RELEASE_PR, release=True, failures=1, merged_on_failure=True) == 1
+try:
+    merges(pr=RELEASE_PR, release=True, failures=3)
+    raise AssertionError("merge did not fail after 3 attempts")
+except subprocess.CalledProcessError:
+    pass
 print("Automerge gate checks passed")
