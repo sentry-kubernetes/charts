@@ -2998,9 +2998,6 @@ kafka:
         config:
           "message.timestamp.type": LogAppendTime
           "max.message.bytes": "15000000"
-      - name: snuba-generic-metrics
-        config:
-          "message.timestamp.type": LogAppendTime
       - name: generic-events
         config:
           "message.timestamp.type": LogAppendTime
@@ -3029,7 +3026,6 @@ kafka:
       - name: ingest-replay-recordings
       - name: ingest-metrics
       - name: ingest-metrics-dlq
-      - name: ingest-performance-metrics
       - name: ingest-feedback-events
       - name: ingest-feedback-events-dlq
       - name: ingest-monitors
