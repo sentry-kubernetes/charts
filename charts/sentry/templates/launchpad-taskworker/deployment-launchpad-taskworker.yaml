@@ -113,8 +113,9 @@ spec:
         livenessProbe:
           exec:
             command:
-            - rm
-            - /tmp/health.txt
+            - python3
+            - -c
+            - 'import os; os.remove("/tmp/health.txt")'
           initialDelaySeconds: {{ default 30 .Values.launchpadTaskWorker.livenessProbe.initialDelaySeconds }}
           periodSeconds: {{ default 10 .Values.launchpadTaskWorker.livenessProbe.periodSeconds }}
           timeoutSeconds: {{ default 5 .Values.launchpadTaskWorker.livenessProbe.timeoutSeconds }}
