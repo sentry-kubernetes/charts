@@ -371,9 +371,6 @@ sentry.conf.py: |-
               "organizations:sso-saml2",
               "organizations:advanced-search",
               "organizations:dynamic-sampling",
-              "organizations:workflow-engine-ui",
-              "organizations:workflow-engine-rule-serializers",
-              "organizations:discover-saved-queries-deprecation",
               "organizations:expose-migrated-discover-queries",
               "organizations:performance-transaction-deprecation-banner",
               "projects:custom-inbound-filters",
@@ -426,16 +423,14 @@ sentry.conf.py: |-
               # Logs (OurLogs)
               "organizations:ourlogs-enabled",
               "organizations:ourlogs-ingestion",
+              "organizations:ourlogs-regex-searches",
 
               # Metrics (Trace Metrics)
               "organizations:tracemetrics-enabled",
               "organizations:tracemetrics-ingestion",
-              "organizations:tracemetrics-equations-in-alerts",
-              "organizations:tracemetrics-equations-in-explore",
-              "organizations:tracemetrics-multi-metric-selection-in-dashboards",
-              "organizations:tracemetrics-units-ui",
-              "organizations:tracemetrics-stats-bytes-ui",
               "organizations:tracemetrics-pii-scrubbing-ui",
+              "organizations:tracemetrics-dashboard-table",
+              "organizations:tracemetrics-otlp-histograms",
 
               # Misc
               "organizations:set-grouping-config",
