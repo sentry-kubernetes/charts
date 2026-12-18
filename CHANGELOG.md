@@ -2,6 +2,16 @@
 
 The changelog below refers to the main `sentry` chart only.
 
+## Upgrading to Chart 37.2.0
+
+Chart `37.2.0` targets [Sentry 26.12.1](https://github.com/getsentry/self-hosted/releases/tag/26.12.1) and skips [26.12.0](https://github.com/getsentry/self-hosted/releases/tag/26.12.0).
+
+- Security: 26.12.1 patches [GHSA-x792-wfg4-r4jr](https://github.com/getsentry/symbolicator/security/advisories/GHSA-x792-wfg4-r4jr) (SSRF in Symbolicator). Upgrade if you run Sentry 26.12.0 or 26.4.2. If you pin `images.symbolicator.tag`, move it to 26.12.1.
+- The `launchpad` image is now distroless (no shell, no `rm`) and runs as uid 65532. The launchpad-taskworker liveness probe now uses `python3` instead of `rm`. If you override `launchpadTaskWorker.livenessProbe` commands or mount volumes the launchpad user must write to, adjust them.
+- Replay recordings in the default filestore are never cleaned up, because they have no database rows. Since 26.12.0, `sentry cleanup` prunes recordings that live in a dedicated local `replay.storage.backend: filesystem` directory. The chart default is unchanged (`replay.storage.backend: ""`). To opt in, set `replay.storage.backend: filesystem` with its own `replay.storage.filesystem.path` and move the existing recordings (`<retention_days>/<project_id>/<replay_id>/…` directories) there first, or they stop playing back.
+- Feature flags changed in `sentry.conf.py`: removed `workflow-engine-ui`, `workflow-engine-rule-serializers`, `discover-saved-queries-deprecation` and the `tracemetrics-*` flags `equations-in-alerts`, `equations-in-explore`, `multi-metric-selection-in-dashboards`, `units-ui`, `stats-bytes-ui`. Added `ourlogs-regex-searches`, `tracemetrics-dashboard-table` and `tracemetrics-otlp-histograms`.
+- Self-hosted also bumped nginx, memcached, valkey, postgres and kafka images, pinned the smtp image, raised the minimum Docker version to 23.0, set the SeaweedFS lifecycle TTL fast path for the nodestore and profiles buckets, fixed the ClickHouse 25.8.28 upgrade step and the installer's error reporting, and changed the `SENTRY_DISALLOWED_IPS` comment in `sentry.conf.py`. Those do not apply to this chart (it uses subcharts or external services, and does not run the installer).
+
 ## Upgrading to Chart 37.1.0
 
 - Kafka 4.x uses Log4j 2 and ignores `kafka.log4j`: it reads `/opt/kafka/config/log4j2.yaml`, whose default writes hourly-rolled files to the `logs` emptyDir. The chart now also sets a console-only `kafka.log4j2`, mounted there from a new `<release>-kafka-log4j2` ConfigMap; Kafka 3.x ignores it. The default `kafka.image.tag` stays 3.9.2. If you run `apache/kafka` 4.x with a custom `kafka.log4j`, port it to `kafka.log4j2` (Log4j 2 format).
