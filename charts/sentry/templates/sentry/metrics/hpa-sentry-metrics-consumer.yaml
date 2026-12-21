@@ -1,0 +1,58 @@
+{{- if and .Values.sentry.metricsConsumer.enabled .Values.sentry.metricsConsumer.autoscaling.enabled }}
+apiVersion: {{ template "sentry.autoscaling.apiVersion" . }}
+kind: HorizontalPodAutoscaler
+metadata:
+  name: {{ template "sentry.fullname" . }}-sentry-metrics-consumer
+  labels:
+    {{- include "sentry.component.labels" (dict "component" "metrics-consumer" "ctx" .) | nindent 4 }}
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: {{ template "sentry.fullname" . }}-metrics-consumer
+  minReplicas: {{ .Values.sentry.metricsConsumer.autoscaling.minReplicas }}
+  maxReplicas: {{ .Values.sentry.metricsConsumer.autoscaling.maxReplicas }}
+  {{- if eq (include "sentry.autoscaling.apiVersion" .) "autoscaling/v1" }}
+  targetCPUUtilizationPercentage: {{ .Values.sentry.metricsConsumer.autoscaling.targetCPUUtilizationPercentage }}
+  {{- else if semverCompare ">=1.27-0" .Capabilities.KubeVersion.GitVersion }}
+  metrics:
+    - type: ContainerResource
+      containerResource:
+        container: {{ .Chart.Name }}-metrics-consumer
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: {{ .Values.sentry.metricsConsumer.autoscaling.targetCPUUtilizationPercentage }}
+    {{- if .Values.sentry.metricsConsumer.autoscaling.targetMemoryUtilizationPercentage }}
+    - type: ContainerResource
+      containerResource:
+        container: {{ .Chart.Name }}-metrics-consumer
+        name: memory
+        target:
+          type: Utilization
+          averageUtilization: {{ .Values.sentry.metricsConsumer.autoscaling.targetMemoryUtilizationPercentage }}
+    {{- end }}
+  {{- else }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: {{ .Values.sentry.metricsConsumer.autoscaling.targetCPUUtilizationPercentage }}
+    {{- if .Values.sentry.metricsConsumer.autoscaling.targetMemoryUtilizationPercentage }}
+    - type: Resource
+      resource:
+        name: memory
+        target:
+          type: Utilization
+          averageUtilization: {{ .Values.sentry.metricsConsumer.autoscaling.targetMemoryUtilizationPercentage }}
+    {{- end }}
+  {{- end }}
+  {{- if eq (include "sentry.autoscaling.apiVersion" .) "autoscaling/v2" }}
+  {{- with .Values.sentry.metricsConsumer.autoscaling.behavior }}
+  behavior:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  {{- end }}
+{{- end }}
