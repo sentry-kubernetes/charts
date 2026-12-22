@@ -1,0 +1,58 @@
+{{- if and .Values.symbolicator.enabled .Values.symbolicator.api.autoscaling.enabled }}
+apiVersion: {{ template "sentry.autoscaling.apiVersion" . }}
+kind: HorizontalPodAutoscaler
+metadata:
+  name: {{ template "sentry.fullname" . }}-symbolicator-api
+  labels:
+    {{- include "sentry.component.labels" (dict "component" "symbolicator-api" "ctx" .) | nindent 4 }}
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: {{ ternary "Deployment" "StatefulSet" .Values.symbolicator.api.usedeployment }}
+    name: {{ template "sentry.fullname" . }}-symbolicator-api
+  minReplicas: {{ .Values.symbolicator.api.autoscaling.minReplicas }}
+  maxReplicas: {{ .Values.symbolicator.api.autoscaling.maxReplicas }}
+  {{- if eq (include "sentry.autoscaling.apiVersion" .) "autoscaling/v1" }}
+  targetCPUUtilizationPercentage: {{ .Values.symbolicator.api.autoscaling.targetCPUUtilizationPercentage }}
+  {{- else if semverCompare ">=1.27-0" .Capabilities.KubeVersion.GitVersion }}
+  metrics:
+    - type: ContainerResource
+      containerResource:
+        container: {{ .Chart.Name }}-symbolicator
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: {{ .Values.symbolicator.api.autoscaling.targetCPUUtilizationPercentage }}
+    {{- if .Values.symbolicator.api.autoscaling.targetMemoryUtilizationPercentage }}
+    - type: ContainerResource
+      containerResource:
+        container: {{ .Chart.Name }}-symbolicator
+        name: memory
+        target:
+          type: Utilization
+          averageUtilization: {{ .Values.symbolicator.api.autoscaling.targetMemoryUtilizationPercentage }}
+    {{- end }}
+  {{- else }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: {{ .Values.symbolicator.api.autoscaling.targetCPUUtilizationPercentage }}
+    {{- if .Values.symbolicator.api.autoscaling.targetMemoryUtilizationPercentage }}
+    - type: Resource
+      resource:
+        name: memory
+        target:
+          type: Utilization
+          averageUtilization: {{ .Values.symbolicator.api.autoscaling.targetMemoryUtilizationPercentage }}
+    {{- end }}
+  {{- end }}
+  {{- if eq (include "sentry.autoscaling.apiVersion" .) "autoscaling/v2" }}
+  {{- with .Values.symbolicator.api.autoscaling.behavior }}
+  behavior:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  {{- end }}
+{{- end }}
