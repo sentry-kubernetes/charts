@@ -876,6 +876,8 @@ Note: this table is incomplete, so have a look at the values.yaml in case you mi
 | snuba.api.sidecars | list | `[]` |  |
 | snuba.api.topologySpreadConstraints | list | `[]` |  |
 | snuba.api.volumes | list | `[]` |  |
+| snuba.api.workersLifetime | int | `86400` | Age in seconds after which Granian replaces an API worker. An empty string turns the limit off. |
+| snuba.api.workersMaxRss | int | `1024` | Memory in MiB above which Granian replaces an API worker. Keep it below `snuba.api.resources.limits.memory`. An empty string turns the limit off. |
 | snuba.clickhouse.maxConnections | int | `100` |  |
 | snuba.consumer.affinity | object | `{}` |  |
 | snuba.consumer.containerSecurityContext | object | `{}` |  |

@@ -10,6 +10,10 @@ settings.py: |
 
   DEBUG = env("DEBUG", "0").lower() in ("1", "true")
 
+  # Granian worker recycling; unset or empty turns a limit off.
+  API_WORKERS_LIFETIME = int(env("SNUBA_API_WORKERS_LIFETIME")) if env("SNUBA_API_WORKERS_LIFETIME") else None
+  API_WORKERS_MAX_RSS = int(env("SNUBA_API_WORKERS_MAX_RSS")) if env("SNUBA_API_WORKERS_MAX_RSS") else None
+
 {{- if .Values.ipv6 }}
   HOST = "::"
 {{- end }}

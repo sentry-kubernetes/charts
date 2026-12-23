@@ -2,11 +2,21 @@
 
 The changelog below refers to the main `sentry` chart only.
 
+## Upgrading to Chart 37.3.0
+
+Chart `37.3.0` targets [Sentry 26.12.2](https://github.com/getsentry/self-hosted/releases/tag/26.12.2).
+
+- Security: 26.12.2 patches [GHSA-x4jw-r9rx-mjqh](https://github.com/getsentry/sentry/security/advisories/GHSA-x4jw-r9rx-mjqh) (critical, unauthenticated file disclosure and denial of service in SAML SSO). Every Sentry version from 20.6.0 is affected if at least one organization uses SAML SSO, which includes the Azure Active Directory, Okta, OneLogin and generic SAML2 providers. Upgrade as soon as possible. If untrusted users could reach the instance, the advisory also recommends rotating `system.secret-key` after the upgrade, which signs out all users. If you pin `images.sentry.tag`, move it to 26.12.2.
+- Upgrade your ClickHouse to `26.8.36.3` or newer **before** upgrading the chart from Sentry 26.11.0 or older. Snuba refuses to run migrations against an older ClickHouse since 26.12.0 ([getsentry/snuba#8832](https://github.com/getsentry/snuba/pull/8832)), so the `snuba-migrate` hook fails.
+- `snuba-api` now replaces a Granian worker that uses more than 1024 MiB or is older than 24 hours. Tune this with the new values `snuba.api.workersMaxRss` (MiB) and `snuba.api.workersLifetime` (seconds); an empty string turns a limit off. If you set `snuba.api.resources.limits.memory` below about 1 GiB, lower `snuba.api.workersMaxRss` to stay under it. `SNUBA_API_WORKERS_MAX_RSS` and `SNUBA_API_WORKERS_LIFETIME` entries in `snuba.api.env` still take precedence.
+- Self-hosted also bumped memcached, valkey and pgbouncer images and lowered the minimum Docker version back to 19.03.6. Those do not apply to this chart (it uses subcharts or external services, and does not run the installer).
+
 ## Upgrading to Chart 37.2.0
 
 Chart `37.2.0` targets [Sentry 26.12.1](https://github.com/getsentry/self-hosted/releases/tag/26.12.1) and skips [26.12.0](https://github.com/getsentry/self-hosted/releases/tag/26.12.0).
 
 - Security: 26.12.1 patches [GHSA-x792-wfg4-r4jr](https://github.com/getsentry/symbolicator/security/advisories/GHSA-x792-wfg4-r4jr) (SSRF in Symbolicator). Upgrade if you run Sentry 26.12.0 or 26.4.2. If you pin `images.symbolicator.tag`, move it to 26.12.1.
+- Upgrade your ClickHouse to `26.8.36.3` or newer **before** upgrading the chart. Snuba refuses to run migrations against an older ClickHouse since 26.12.0 ([getsentry/snuba#8832](https://github.com/getsentry/snuba/pull/8832)).
 - The `launchpad` image is now distroless (no shell, no `rm`) and runs as uid 65532. The launchpad-taskworker liveness probe now uses `python3` instead of `rm`. If you override `launchpadTaskWorker.livenessProbe` commands or mount volumes the launchpad user must write to, adjust them.
 - Replay recordings in the default filestore are never cleaned up, because they have no database rows. Since 26.12.0, `sentry cleanup` prunes recordings that live in a dedicated local `replay.storage.backend: filesystem` directory. The chart default is unchanged (`replay.storage.backend: ""`). To opt in, set `replay.storage.backend: filesystem` with its own `replay.storage.filesystem.path` and move the existing recordings (`<retention_days>/<project_id>/<replay_id>/…` directories) there first, or they stop playing back.
 - Feature flags changed in `sentry.conf.py`: removed `workflow-engine-ui`, `workflow-engine-rule-serializers`, `discover-saved-queries-deprecation` and the `tracemetrics-*` flags `equations-in-alerts`, `equations-in-explore`, `multi-metric-selection-in-dashboards`, `units-ui`, `stats-bytes-ui`. Added `ourlogs-regex-searches`, `tracemetrics-dashboard-table` and `tracemetrics-otlp-histograms`.
