@@ -85,6 +85,10 @@ spec:
         - containerPort: {{ template "snuba.port" }}
         env:
 {{ include "sentry.snuba.env" . | indent 8 }}
+        - name: SNUBA_API_WORKERS_MAX_RSS
+          value: {{ .Values.snuba.api.workersMaxRss | toString | quote }}
+        - name: SNUBA_API_WORKERS_LIFETIME
+          value: {{ .Values.snuba.api.workersLifetime | toString | quote }}
 {{- if .Values.snuba.api.env }}
 {{ toYaml .Values.snuba.api.env | indent 8 }}
 {{- end }}

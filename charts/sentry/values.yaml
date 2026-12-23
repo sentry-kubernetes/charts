@@ -1247,6 +1247,10 @@ snuba:
     command: []
     #   - snuba
     #   - api
+    # Granian replaces an API worker that exceeds this memory (MiB) or age (seconds). An empty string turns the limit off.
+    # Keep workersMaxRss below resources.limits.memory.
+    workersMaxRss: 1024
+    workersLifetime: 86400
     env: []
     # HTTP probes: liveness tolerates brief blips; readiness is stricter so Service endpoints drop faster.
     livenessProbe:
