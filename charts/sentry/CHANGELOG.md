@@ -1,5 +1,12 @@
 # Changelog
 
+## [37.3.0](https://github.com/sentry-kubernetes/charts/compare/sentry-v37.2.0...sentry-v37.3.0) (2026-12-23)
+
+
+### Features
+
+* upgrade to sentry v26.12.2 ([#2367](https://github.com/sentry-kubernetes/charts/issues/2367)) ([d34247e](https://github.com/sentry-kubernetes/charts/commit/d34247ee318fc4a13e14e91e8172254542b75480))
+
 ## [37.2.0](https://github.com/sentry-kubernetes/charts/compare/sentry-v37.1.1...sentry-v37.2.0) (2026-12-18)
 
 
