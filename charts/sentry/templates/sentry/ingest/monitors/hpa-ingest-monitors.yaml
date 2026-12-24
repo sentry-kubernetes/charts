@@ -1,0 +1,58 @@
+{{- if and .Values.sentry.ingestMonitors.enabled .Values.sentry.ingestMonitors.autoscaling.enabled }}
+apiVersion: {{ template "sentry.autoscaling.apiVersion" . }}
+kind: HorizontalPodAutoscaler
+metadata:
+  name: {{ template "sentry.fullname" . }}-sentry-ingest-monitors
+  labels:
+    {{- include "sentry.component.labels" (dict "component" "ingest-monitors" "ctx" .) | nindent 4 }}
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: {{ template "sentry.fullname" . }}-ingest-monitors
+  minReplicas: {{ .Values.sentry.ingestMonitors.autoscaling.minReplicas }}
+  maxReplicas: {{ .Values.sentry.ingestMonitors.autoscaling.maxReplicas }}
+  {{- if eq (include "sentry.autoscaling.apiVersion" .) "autoscaling/v1" }}
+  targetCPUUtilizationPercentage: {{ .Values.sentry.ingestMonitors.autoscaling.targetCPUUtilizationPercentage }}
+  {{- else if semverCompare ">=1.27-0" .Capabilities.KubeVersion.GitVersion }}
+  metrics:
+    - type: ContainerResource
+      containerResource:
+        container: {{ .Chart.Name }}-ingest-monitors
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: {{ .Values.sentry.ingestMonitors.autoscaling.targetCPUUtilizationPercentage }}
+    {{- if .Values.sentry.ingestMonitors.autoscaling.targetMemoryUtilizationPercentage }}
+    - type: ContainerResource
+      containerResource:
+        container: {{ .Chart.Name }}-ingest-monitors
+        name: memory
+        target:
+          type: Utilization
+          averageUtilization: {{ .Values.sentry.ingestMonitors.autoscaling.targetMemoryUtilizationPercentage }}
+    {{- end }}
+  {{- else }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: {{ .Values.sentry.ingestMonitors.autoscaling.targetCPUUtilizationPercentage }}
+    {{- if .Values.sentry.ingestMonitors.autoscaling.targetMemoryUtilizationPercentage }}
+    - type: Resource
+      resource:
+        name: memory
+        target:
+          type: Utilization
+          averageUtilization: {{ .Values.sentry.ingestMonitors.autoscaling.targetMemoryUtilizationPercentage }}
+    {{- end }}
+  {{- end }}
+  {{- if eq (include "sentry.autoscaling.apiVersion" .) "autoscaling/v2" }}
+  {{- with .Values.sentry.ingestMonitors.autoscaling.behavior }}
+  behavior:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  {{- end }}
+{{- end }}

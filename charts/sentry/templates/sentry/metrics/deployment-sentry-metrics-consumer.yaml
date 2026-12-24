@@ -21,13 +21,15 @@ metadata:
 spec:
   revisionHistoryLimit: {{ .Values.revisionHistoryLimit }}
   strategy:
-    type: {{ include "sentry.kafkaConsumer.strategyType" (dict "strategyType" .Values.sentry.metricsConsumer.strategyType "replicas" .Values.sentry.metricsConsumer.replicas) }}
+    type: {{ include "sentry.kafkaConsumer.strategyType" (dict "strategyType" .Values.sentry.metricsConsumer.strategyType "replicas" .Values.sentry.metricsConsumer.replicas "autoscaling" .Values.sentry.metricsConsumer.autoscaling) }}
   selector:
     matchLabels:
       app: {{ template "sentry.fullname" . }}
       release: "{{ .Release.Name }}"
       role: metrics-consumer
+{{- if not .Values.sentry.metricsConsumer.autoscaling.enabled }}
   replicas: {{ .Values.sentry.metricsConsumer.replicas }}
+{{- end }}
   template:
     metadata:
       annotations:
