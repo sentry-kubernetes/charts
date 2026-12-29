@@ -388,7 +388,7 @@ Note: this table is incomplete, so have a look at the values.yaml in case you mi
 | metrics.extraVolumes | list | `[]` | Extra volumes concatenated with `metrics.volumes`. |
 | metrics.image.pullPolicy | string | `"IfNotPresent"` |  |
 | metrics.image.repository | string | `"prom/statsd-exporter"` |  |
-| metrics.image.tag | string | `"v0.17.0"` |  |
+| metrics.image.tag | string | `"v0.31.0"` |  |
 | metrics.livenessProbe.enabled | bool | `true` |  |
 | metrics.livenessProbe.failureThreshold | int | `3` |  |
 | metrics.livenessProbe.initialDelaySeconds | int | `30` |  |
