@@ -1,5 +1,14 @@
 # Changelog
 
+## [37.3.1](https://github.com/sentry-kubernetes/charts/compare/sentry-v37.3.0...sentry-v37.3.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* **sentry:** add the missing HPA for symbolicator ([#2366](https://github.com/sentry-kubernetes/charts/issues/2366)) ([f7ef571](https://github.com/sentry-kubernetes/charts/commit/f7ef571486a913693fa546cae76bc6f477a4b4a4))
+* **sentry:** add the missing HPAs for ingest-feedback, ingest-monitors and metrics-consumer ([#2365](https://github.com/sentry-kubernetes/charts/issues/2365)) ([28b343b](https://github.com/sentry-kubernetes/charts/commit/28b343b80d1d261f6722ed40ffb85d40c79c0389))
+* **sentry:** bump statsd-exporter to v0.31.0 ([#2369](https://github.com/sentry-kubernetes/charts/issues/2369)) ([aa83f78](https://github.com/sentry-kubernetes/charts/commit/aa83f789f9e8cefeffafa3d4e60974c6f9269d26))
+
 ## [37.3.0](https://github.com/sentry-kubernetes/charts/compare/sentry-v37.2.0...sentry-v37.3.0) (2026-12-23)
 
 
