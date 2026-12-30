@@ -60,4 +60,9 @@ for key, (hpa_t, dep_t, name) in consumers.items():
     off = {"sentry": {key: {"enabled": False, "autoscaling": {"enabled": True}}}}
     assert render(off, hpa_t) is None, key
 
+    # The errors-only profile has no Deployment for it, so no HPA either
+    errors_only = {"profiles": ["errors-only"], **on}
+    assert render(errors_only, dep_t) is None, key
+    assert render(errors_only, hpa_t) is None, key
+
 print("consumer HPA checks passed")
