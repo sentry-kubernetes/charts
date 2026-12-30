@@ -2227,7 +2227,8 @@ symbolicator:
       #   diagnostics:
       #     retention: 1w
 
-    # TODO autoscaling in not yet implemented
+    # With usedeployment: true all pods share one PVC. Before you enable autoscaling,
+    # set usedeployment: false, disable persistence or use a ReadWriteMany volume.
     autoscaling:
       enabled: false
       minReplicas: 2
